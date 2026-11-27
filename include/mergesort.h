@@ -6,6 +6,6 @@
 typedef void (*sort_fn)(int *arr, size_t n);
 
 void mergesort_top_down(int *arr, size_t n);
-void mergesort_wilde(int *arr, size_t n);
+void mergesort_wild(int *arr, size_t n);
 
 #endif

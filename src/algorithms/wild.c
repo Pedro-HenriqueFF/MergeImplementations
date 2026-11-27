@@ -15,7 +15,7 @@ static void sort_recursive(int *arr, size_t ini, size_t fim, size_t n) {
     }
 }
 
-void mergesort_wilde(int *arr, size_t n) {
+void mergesort_wild(int *arr, size_t n) {
     if (arr == NULL || n <= 1) {
         return;
     }

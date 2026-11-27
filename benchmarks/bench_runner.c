@@ -228,7 +228,7 @@ static void print_separator(size_t algo_count) {
 int main(int argc, char *argv[]) {
     const Algorithm algos[] = {
         {"top_down", mergesort_top_down},
-        {"wilde",    mergesort_wilde}
+        {"wild",    mergesort_wild}
         /* Add new variants here */
     };
     const size_t algo_count = sizeof(algos) / sizeof(algos[0]);
@@ -265,7 +265,7 @@ int main(int argc, char *argv[]) {
 
     const size_t sizes[] = {10000, 100000, 500000, 1000000, 2000000};
     const size_t size_count = sizeof(sizes) / sizeof(sizes[0]);
-    const int runs = 5;
+    const int runs = 10;
 
     srand(42);
 
