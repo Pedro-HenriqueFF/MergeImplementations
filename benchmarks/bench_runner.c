@@ -228,7 +228,9 @@ static void print_separator(size_t algo_count) {
 int main(int argc, char *argv[]) {
     const Algorithm algos[] = {
         {"top_down", mergesort_top_down},
-        {"wild",    mergesort_wild}
+        {"wild",    mergesort_wild},
+        {"powersort", mergesort_powersort},
+        {"powersort_trie", mergesort_powersort_trie}
         /* Add new variants here */
     };
     const size_t algo_count = sizeof(algos) / sizeof(algos[0]);
