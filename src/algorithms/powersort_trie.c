@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define MAX_RUN_STACK 32
+#define MAX_RUN_STACK 64
 
 typedef struct {
     size_t start;

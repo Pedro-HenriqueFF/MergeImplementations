@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-#define MAX_RUN_STACK 32
+#define MAX_RUN_STACK 64
 
 typedef struct {
     size_t start;
@@ -48,8 +48,8 @@ static size_t next_run(int *arr, size_t start, size_t n) {
  * [s2, s2+n2-1] inside an array of total length n. */
 static int node_power(size_t n, size_t s1, size_t n1, size_t s2, size_t n2) {
     int power = 0;
-    uint64_t l = ((uint64_t)s1 + (uint64_t)n1) << 1;
-    uint64_t r = ((uint64_t)s2 + (uint64_t)n2) << 1;
+    uint64_t l = ((uint64_t)s1 << 1) + (uint64_t)n1;
+    uint64_t r = ((uint64_t)s2 << 1) + (uint64_t)n2;
 
     while (1) {
         power++;

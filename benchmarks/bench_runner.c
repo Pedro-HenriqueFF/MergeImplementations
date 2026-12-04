@@ -1,37 +1,34 @@
 #define _POSIX_C_SOURCE 200809L
 
+#include "datasets.h"
 #include "mergesort.h"
+#include "stats.h"
 #include "utils.h"
 
+#include <errno.h>
+#include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+
+#define ARRAY_LEN(arr)         (sizeof(arr) / sizeof((arr)[0]))
+#define DEFAULT_NUM_SEEDS      5
+#define DEFAULT_WORKING_SET_MB 128
+#define BASE_SEED              UINT64_C(2000)
 
 typedef struct {
     const char *name;
     sort_fn fn;
 } Algorithm;
 
-typedef enum {
-    DIST_RANDOM,
-    DIST_SORTED,
-    DIST_NEARLY_SORTED,
-    DIST_REVERSED,
-    DIST_FEW_UNIQUE,
-    DIST_ALL_EQUAL,
-    DIST_SORTED_TAIL,
-    DIST_SAWTOOTH,
-    DIST_ORGAN_PIPE,
-    DIST_ROTATED,
-    DIST_K_SORTED,
-    DIST_INTERLEAVED
-} Distribution;
-
 typedef struct {
-    const char *name;
-    Distribution type;
-} DatasetSpec;
+    size_t base_idx;
+    int num_seeds;
+    size_t working_set_mb;
+    const char *csv_path;
+} BenchConfig;
 
 static double now_ms(void) {
 #if defined(CLOCK_MONOTONIC)
@@ -43,169 +40,82 @@ static double now_ms(void) {
 #endif
 }
 
-/* Recursively separates even/odd elements to maximize merge comparisons. */
-static void make_interleaved(int *arr, int *tmp, size_t n) {
-    if (n <= 1) {
-        return;
+static size_t calc_batch_count(size_t n, size_t working_set_bytes) {
+    size_t arr_bytes = n * sizeof(int);
+    if (arr_bytes == 0 || working_set_bytes <= arr_bytes) {
+        return 1;
     }
-
-    size_t left_len = n / 2;
-    size_t right_len = n - left_len;
-
-    memcpy(tmp, arr, n * sizeof(int));
-
-    for (size_t i = 0; i < left_len; i++) {
-        arr[i] = tmp[2 * i + 1];
-    }
-    for (size_t i = 0; i < right_len; i++) {
-        arr[left_len + i] = tmp[2 * i];
-    }
-
-    make_interleaved(arr, tmp, left_len);
-    make_interleaved(arr + left_len, tmp, right_len);
+    return (working_set_bytes + arr_bytes - 1) / arr_bytes;
 }
 
-static void fill_array(int *arr, size_t n, Distribution dist) {
-    switch (dist) {
-        case DIST_RANDOM:
-            for (size_t i = 0; i < n; i++) {
-                arr[i] = rand();
-            }
-            break;
+static void benchmark_case(const Algorithm *algos, size_t algo_count,
+                           Distribution dist, const char *dist_name,
+                           size_t n, size_t batch_count,
+                           int *base_batch, int *work_batch,
+                           int num_seeds, double *samples,
+                           BenchStats *stats_out) {
+    const size_t batch_bytes = batch_count * n * sizeof(int);
+    const bool stochastic = is_stochastic_dist(dist);
 
-        case DIST_SORTED:
-            for (size_t i = 0; i < n; i++) {
-                arr[i] = (int)i;
-            }
-            break;
+    if (!stochastic) {
+        RngState det_rng;
+        rng_seed(&det_rng, BASE_SEED);
+        fill_batch(base_batch, n, batch_count, dist, &det_rng);
+    }
 
-        case DIST_NEARLY_SORTED:
-            for (size_t i = 0; i < n; i++) {
-                arr[i] = (int)i;
-            }
-            /* Swap ~2% of elements */
-            for (size_t i = 0; i < n / 50; i++) {
-                size_t a = (size_t)rand() % n;
-                size_t b = (size_t)rand() % n;
-                int tmp = arr[a];
-                arr[a] = arr[b];
-                arr[b] = tmp;
-            }
-            break;
+    /* Single-array warm-up per algorithm */
+    {
+        if (stochastic) {
+            RngState warmup_rng;
+            rng_seed(&warmup_rng, BASE_SEED - 1);
+            fill_array(base_batch, n, dist, &warmup_rng);
+        }
+        for (size_t a = 0; a < algo_count; a++) {
+            memcpy(work_batch, base_batch, n * sizeof(int));
+            algos[a].fn(work_batch, n);
+        }
+    }
 
-        case DIST_REVERSED:
-            for (size_t i = 0; i < n; i++) {
-                arr[i] = (int)(n - i);
-            }
-            break;
-
-        case DIST_FEW_UNIQUE:
-            for (size_t i = 0; i < n; i++) {
-                arr[i] = rand() % 10;
-            }
-            break;
-
-        case DIST_ALL_EQUAL:
-            for (size_t i = 0; i < n; i++) {
-                arr[i] = 7;
-            }
-            break;
-
-        case DIST_SORTED_TAIL: {
-            size_t split = (n * 95) / 100;
-            for (size_t i = 0; i < split; i++) {
-                arr[i] = (int)i;
-            }
-            for (size_t i = split; i < n; i++) {
-                arr[i] = rand() % (int)(n > 0 ? n : 1);
-            }
-            break;
+    for (int seed_idx = 0; seed_idx < num_seeds; seed_idx++) {
+        if (stochastic) {
+            uint64_t seed = BASE_SEED
+                            ^ (uint64_t)seed_idx
+                            ^ ((uint64_t)dist << 16)
+                            ^ ((uint64_t)n << 32);
+            RngState rng;
+            rng_seed(&rng, seed);
+            fill_batch(base_batch, n, batch_count, dist, &rng);
         }
 
-        case DIST_SAWTOOTH: {
-            size_t run = n / 20;
-            if (run == 0) {
-                run = 1;
-            }
-            for (size_t i = 0; i < n; i++) {
-                arr[i] = (int)(i % run);
-            }
-            break;
-        }
+        /* Interleave algorithms and rotate starting order across seeds */
+        for (size_t step = 0; step < algo_count; step++) {
+            size_t a = (step + (size_t)seed_idx) % algo_count;
 
-        case DIST_ORGAN_PIPE: {
-            size_t half = n / 2;
-            for (size_t i = 0; i < half; i++) {
-                arr[i] = (int)i;
-            }
-            for (size_t i = half; i < n; i++) {
-                arr[i] = (int)(n - 1 - i);
-            }
-            break;
-        }
+            memcpy(work_batch, base_batch, batch_bytes);
 
-        case DIST_ROTATED: {
-            size_t offset = n / 3;
-            for (size_t i = 0; i < n; i++) {
-                arr[i] = (int)((i + offset) % n);
+            double start = now_ms();
+            for (size_t b = 0; b < batch_count; b++) {
+                algos[a].fn(work_batch + b * n, n);
             }
-            break;
-        }
+            double end = now_ms();
 
-        case DIST_K_SORTED: {
-            const size_t k = 32;
-            for (size_t i = 0; i < n; i++) {
-                arr[i] = (int)i;
-            }
-            /* Fisher-Yates shuffle inside each block of size k */
-            for (size_t start = 0; start < n; start += k) {
-                size_t end = (start + k < n) ? (start + k) : n;
-                for (size_t i = end - 1; i > start; i--) {
-                    size_t j = start + ((size_t)rand() % (i - start + 1));
-                    int tmp = arr[i];
-                    arr[i] = arr[j];
-                    arr[j] = tmp;
+            for (size_t b = 0; b < batch_count; b++) {
+                if (!is_sorted(work_batch + b * n, n)) {
+                    fprintf(stderr,
+                            "ERROR: '%s' failed to sort '%s' (n=%zu, seed=%d, batch=%zu)\n",
+                            algos[a].name, dist_name, n, seed_idx, b);
+                    exit(EXIT_FAILURE);
                 }
             }
-            break;
-        }
 
-        case DIST_INTERLEAVED: {
-            for (size_t i = 0; i < n; i++) {
-                arr[i] = (int)i;
-            }
-            int *tmp = malloc(n * sizeof(int));
-            if (tmp) {
-                make_interleaved(arr, tmp, n);
-                free(tmp);
-            }
-            break;
+            samples[a * (size_t)num_seeds + (size_t)seed_idx] =
+                (end - start) / (double)batch_count;
         }
     }
-}
 
-static double benchmark_algo(const Algorithm *algo, const int *base, int *work, size_t n, int runs) {
-    /* Warm-up run */
-    memcpy(work, base, n * sizeof(int));
-    algo->fn(work, n);
-
-    double total_ms = 0.0;
-    for (int r = 0; r < runs; r++) {
-        memcpy(work, base, n * sizeof(int));
-
-        double start = now_ms();
-        algo->fn(work, n);
-        double end = now_ms();
-
-        if (!is_sorted(work, n)) {
-            fprintf(stderr, "ERROR: '%s' failed to sort array of size %zu\n", algo->name, n);
-            exit(EXIT_FAILURE);
-        }
-
-        total_ms += (end - start);
+    for (size_t a = 0; a < algo_count; a++) {
+        stats_out[a] = stats_compute(samples + a * (size_t)num_seeds, (size_t)num_seeds);
     }
-
-    return total_ms / (double)runs;
 }
 
 static int find_algorithm(const Algorithm *algos, size_t count, const char *name) {
@@ -217,37 +127,145 @@ static int find_algorithm(const Algorithm *algos, size_t count, const char *name
     return -1;
 }
 
+static bool parse_positive_long(const char *str, long *out) {
+    errno = 0;
+    char *end = NULL;
+    long val = strtol(str, &end, 10);
+    if (errno != 0 || end == str || *end != '\0' || val <= 0) {
+        return false;
+    }
+    *out = val;
+    return true;
+}
+
+static void print_usage(const char *prog, const Algorithm *algos, size_t algo_count) {
+    fprintf(stderr,
+            "Usage: %s [base_algo] [num_seeds] [working_set_mb]\n"
+            "       %s [--base <algo>] [--seeds <N>] [--ws <MB>] [--csv <path>]\n"
+            "Available algorithms:",
+            prog, prog);
+    for (size_t a = 0; a < algo_count; a++) {
+        fprintf(stderr, " %s", algos[a].name);
+    }
+    fprintf(stderr, "\n");
+}
+
+static bool parse_args(int argc, char *argv[],
+                       const Algorithm *algos, size_t algo_count,
+                       BenchConfig *cfg) {
+    cfg->base_idx = 0;
+    cfg->num_seeds = DEFAULT_NUM_SEEDS;
+    cfg->working_set_mb = DEFAULT_WORKING_SET_MB;
+    cfg->csv_path = NULL;
+
+    int pos_idx = 0;
+    for (int i = 1; i < argc; i++) {
+        const char *arg = argv[i];
+
+        if (strcmp(arg, "-h") == 0 || strcmp(arg, "--help") == 0) {
+            print_usage(argv[0], algos, algo_count);
+            exit(EXIT_SUCCESS);
+        } else if (strcmp(arg, "-b") == 0 || strcmp(arg, "--base") == 0) {
+            if (i + 1 >= argc) {
+                fprintf(stderr, "Missing value for %s\n", arg);
+                return false;
+            }
+            int found = find_algorithm(algos, algo_count, argv[++i]);
+            if (found < 0) {
+                fprintf(stderr, "Unknown base algorithm: '%s'\n", argv[i]);
+                return false;
+            }
+            cfg->base_idx = (size_t)found;
+        } else if (strcmp(arg, "-s") == 0 || strcmp(arg, "--seeds") == 0) {
+            long parsed = 0;
+            if (i + 1 >= argc || !parse_positive_long(argv[++i], &parsed)) {
+                fprintf(stderr, "Invalid value for %s\n", arg);
+                return false;
+            }
+            cfg->num_seeds = (int)parsed;
+        } else if (strcmp(arg, "-w") == 0 || strcmp(arg, "--ws") == 0) {
+            long parsed = 0;
+            if (i + 1 >= argc || !parse_positive_long(argv[++i], &parsed)) {
+                fprintf(stderr, "Invalid value for %s\n", arg);
+                return false;
+            }
+            cfg->working_set_mb = (size_t)parsed;
+        } else if (strcmp(arg, "-o") == 0 || strcmp(arg, "--csv") == 0) {
+            if (i + 1 >= argc) {
+                fprintf(stderr, "Missing path for %s\n", arg);
+                return false;
+            }
+            cfg->csv_path = argv[++i];
+        } else if (arg[0] == '-') {
+            fprintf(stderr, "Unknown option: '%s'\n", arg);
+            return false;
+        } else {
+            /* Backward-compatible positional args: [base_algo] [num_seeds] [working_set_mb] */
+            if (pos_idx == 0) {
+                int found = find_algorithm(algos, algo_count, arg);
+                if (found < 0) {
+                    fprintf(stderr, "Unknown base algorithm: '%s'\n", arg);
+                    return false;
+                }
+                cfg->base_idx = (size_t)found;
+            } else if (pos_idx == 1) {
+                long parsed = 0;
+                if (!parse_positive_long(arg, &parsed)) {
+                    fprintf(stderr, "Invalid num_seeds: '%s'\n", arg);
+                    return false;
+                }
+                cfg->num_seeds = (int)parsed;
+            } else if (pos_idx == 2) {
+                long parsed = 0;
+                if (!parse_positive_long(arg, &parsed)) {
+                    fprintf(stderr, "Invalid working_set_mb: '%s'\n", arg);
+                    return false;
+                }
+                cfg->working_set_mb = (size_t)parsed;
+            } else {
+                fprintf(stderr, "Unexpected positional argument: '%s'\n", arg);
+                return false;
+            }
+            pos_idx++;
+        }
+    }
+
+    return true;
+}
+
 static void print_separator(size_t algo_count) {
-    printf("----------------+-----------+--------------");
+    printf("----------------+-----------+--------+-------------------");
     for (size_t a = 1; a < algo_count; a++) {
-        printf("+--------------+----------");
+        printf("+-------------------+----------");
     }
     printf("\n");
 }
 
 int main(int argc, char *argv[]) {
     const Algorithm algos[] = {
-        {"top_down", mergesort_top_down},
-        {"wild",    mergesort_wild},
-        {"powersort", mergesort_powersort},
+        {"top_down",       mergesort_top_down},
+        {"wild",           mergesort_wild},
+        {"powersort",      mergesort_powersort},
         {"powersort_trie", mergesort_powersort_trie}
         /* Add new variants here */
     };
-    const size_t algo_count = sizeof(algos) / sizeof(algos[0]);
+    const size_t algo_count = ARRAY_LEN(algos);
 
-    size_t base_idx = 0;
-    if (argc > 1) {
-        int found = find_algorithm(algos, algo_count, argv[1]);
-        if (found < 0) {
-            fprintf(stderr, "Unknown base algorithm: '%s'\nAvailable:", argv[1]);
-            for (size_t a = 0; a < algo_count; a++) {
-                fprintf(stderr, " %s", algos[a].name);
-            }
-            fprintf(stderr, "\n");
+    BenchConfig cfg;
+    if (!parse_args(argc, argv, algos, algo_count, &cfg)) {
+        print_usage(argv[0], algos, algo_count);
+        return EXIT_FAILURE;
+    }
+
+    FILE *csv_fp = NULL;
+    if (cfg.csv_path) {
+        csv_fp = csv_open(cfg.csv_path);
+        if (!csv_fp) {
             return EXIT_FAILURE;
         }
-        base_idx = (size_t)found;
     }
+
+    const size_t working_set_bytes = cfg.working_set_mb * (size_t)1024 * (size_t)1024;
 
     const DatasetSpec datasets[] = {
         {"Random",        DIST_RANDOM},
@@ -263,59 +281,94 @@ int main(int argc, char *argv[]) {
         {"k-Sorted",      DIST_K_SORTED},
         {"Interleaved",   DIST_INTERLEAVED}
     };
-    const size_t dataset_count = sizeof(datasets) / sizeof(datasets[0]);
+    const size_t dataset_count = ARRAY_LEN(datasets);
 
     const size_t sizes[] = {10000, 100000, 500000, 1000000, 2000000};
-    const size_t size_count = sizeof(sizes) / sizeof(sizes[0]);
-    const int runs = 10;
+    const size_t size_count = ARRAY_LEN(sizes);
 
-    srand(42);
+    double *samples = malloc(algo_count * (size_t)cfg.num_seeds * sizeof(double));
+    if (!samples) {
+        fprintf(stderr, "Memory allocation failed for timing samples\n");
+        csv_close(csv_fp);
+        return EXIT_FAILURE;
+    }
 
-    printf("Benchmarking %zu variant(s) | Base: %s (%d timed runs + 1 warm-up per case)\n\n",
-           algo_count, algos[base_idx].name, runs);
+    printf("Benchmarking %zu variant(s) | Base: %s | Working set: %zu MB | Seeds: %d | Metric: median \xc2\xb1 IQR (ms)\n",
+           algo_count, algos[cfg.base_idx].name, cfg.working_set_mb, cfg.num_seeds);
+    if (cfg.csv_path) {
+        printf("Exporting full stats to: %s\n", cfg.csv_path);
+    }
+    printf("\n");
 
-    printf("%-15s | %9s | %12s ", "Dataset", "Size", algos[base_idx].name);
+    printf("%-15s | %9s | %6s | %-17s ",
+           "Dataset", "Size", "Batch", algos[cfg.base_idx].name);
     for (size_t a = 0; a < algo_count; a++) {
-        if (a == base_idx) {
+        if (a == cfg.base_idx) {
             continue;
         }
-        printf("| %12s | %8s ", algos[a].name, "Speedup");
+        printf("| %-17s | %8s ", algos[a].name, "Speedup");
     }
     printf("\n");
     print_separator(algo_count);
 
+    BenchStats stats[ARRAY_LEN(algos)];
+
     for (size_t s = 0; s < size_count; s++) {
         size_t n = sizes[s];
-        int *base = malloc(n * sizeof(int));
-        int *work = malloc(n * sizeof(int));
-        if (!base || !work) {
-            fprintf(stderr, "Memory allocation failed for n=%zu\n", n);
-            free(base);
-            free(work);
+        size_t batch_count = calc_batch_count(n, working_set_bytes);
+        size_t batch_elems = batch_count * n;
+
+        int *base_batch = malloc(batch_elems * sizeof(int));
+        int *work_batch = malloc(batch_elems * sizeof(int));
+        if (!base_batch || !work_batch) {
+            fprintf(stderr, "Memory allocation failed for n=%zu (batch=%zu)\n", n, batch_count);
+            free(base_batch);
+            free(work_batch);
+            free(samples);
+            csv_close(csv_fp);
             return EXIT_FAILURE;
         }
 
         for (size_t d = 0; d < dataset_count; d++) {
-            fill_array(base, n, datasets[d].type);
+            benchmark_case(algos, algo_count,
+                           datasets[d].type, datasets[d].name,
+                           n, batch_count,
+                           base_batch, work_batch,
+                           cfg.num_seeds, samples, stats);
 
-            double base_ms = benchmark_algo(&algos[base_idx], base, work, n, runs);
-            printf("%-15s | %9zu | %9.3f ms ", datasets[d].name, n, base_ms);
+            double base_med = stats[cfg.base_idx].median_ms;
+
+            printf("%-15s | %9zu | %6zu | %8.3f \xc2\xb1 %6.3f ",
+                   datasets[d].name, n, batch_count,
+                   base_med, stats[cfg.base_idx].iqr_ms);
 
             for (size_t a = 0; a < algo_count; a++) {
-                if (a == base_idx) {
+                double speedup = (stats[a].median_ms > 0.0)
+                                     ? (base_med / stats[a].median_ms)
+                                     : 0.0;
+
+                if (csv_fp) {
+                    csv_write_row(csv_fp, datasets[d].name, n, batch_count,
+                                  cfg.working_set_mb, algos[a].name,
+                                  algos[cfg.base_idx].name, &stats[a], speedup);
+                }
+
+                if (a == cfg.base_idx) {
                     continue;
                 }
-                double avg_ms = benchmark_algo(&algos[a], base, work, n, runs);
-                double speedup = (avg_ms > 0.0) ? (base_ms / avg_ms) : 0.0;
-                printf("| %9.3f ms | %7.2fx ", avg_ms, speedup);
+                printf("| %8.3f \xc2\xb1 %6.3f | %7.2fx ",
+                       stats[a].median_ms, stats[a].iqr_ms, speedup);
             }
             printf("\n");
+            fflush(stdout);
         }
 
         print_separator(algo_count);
-        free(base);
-        free(work);
+        free(base_batch);
+        free(work_batch);
     }
 
+    free(samples);
+    csv_close(csv_fp);
     return 0;
 }
