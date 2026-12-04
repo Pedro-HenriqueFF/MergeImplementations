@@ -7,7 +7,7 @@
 
 typedef struct {
     size_t start;
-    size_t end;
+    ///size_t end;
     int power;
 } Run;
 
@@ -24,21 +24,17 @@ static void reverse_range(int *arr, size_t left, size_t right) {
 /* Scans the next maximal monotonic run starting at `start` and returns its
  * inclusive end index. Strictly decreasing runs are reversed in-place to
  * preserve stability. */
-static size_t next_run(int *arr, size_t start, size_t n) {
+static size_t next_run(int *arr, size_t start, size_t n, int *was_reversed) {
     size_t end = start;
-    if (end + 1 >= n) {
-        return end;
-    }
+    if (was_reversed) *was_reversed = 0;
+    if (end + 1 >= n) return end;
 
     if (arr[end] <= arr[end + 1]) {
-        while (end + 1 < n && arr[end] <= arr[end + 1]) {
-            end++;
-        }
+        while (end + 1 < n && arr[end] <= arr[end + 1]) end++;
     } else {
-        while (end + 1 < n && arr[end] > arr[end + 1]) {
-            end++;
-        }
+        while (end + 1 < n && arr[end] > arr[end + 1]) end++;
         reverse_range(arr, start, end);
+        if (was_reversed) *was_reversed = 1;
     }
 
     return end;
@@ -72,13 +68,13 @@ void mergesort_powersort(int *arr, size_t n) {
     }
 
     size_t s1 = 0;
-    size_t e1 = next_run(arr, s1, n);
-    if (e1 + 1 >= n) {
-        return;
-    }
+    int reversed = 0;
+    size_t e1 = next_run(arr, s1, n, &reversed);
+    if (e1 + 1 >= n) return;
 
     int *buf = malloc((n / 2) * sizeof(int));
     if (buf == NULL) {
+        if (reversed) reverse_range(arr, s1, e1);
         return;
     }
 
@@ -87,7 +83,7 @@ void mergesort_powersort(int *arr, size_t n) {
 
     while (e1 + 1 < n) {
         size_t s2 = e1 + 1;
-        size_t e2 = next_run(arr, s2, n);
+        size_t e2 = next_run(arr, s2, n, &reversed);
 
         int p = node_power(n, s1, e1 - s1 + 1, s2, e2 - s2 + 1);
 
@@ -98,7 +94,7 @@ void mergesort_powersort(int *arr, size_t n) {
         }
 
         stack[top].start = s1;
-        stack[top].end = e1;
+        //stack[top].end = e1;
         stack[top].power = p;
         top++;
 

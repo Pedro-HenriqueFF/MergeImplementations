@@ -3,6 +3,8 @@
 #include <string.h>
 
 void merge(int *arr, size_t pos1, size_t pos2, size_t end) {
+    if (pos1 >= pos2 || pos2 > end) return;
+
     size_t size = end - pos1 + 1;
     int *mergevec = malloc(size * sizeof(int));
     if (!mergevec) {
@@ -34,9 +36,7 @@ void merge(int *arr, size_t pos1, size_t pos2, size_t end) {
 }
 
 void merge_buffered(int *arr, int *buf, size_t pos1, size_t pos2, size_t end) {
-    if (pos1 >= pos2 || pos2 > end) {
-        return;
-    }
+    if (pos1 >= pos2 || pos2 > end) return;
 
     size_t left_len = pos2 - pos1;
     size_t right_len = end - pos2 + 1;

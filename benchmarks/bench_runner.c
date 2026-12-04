@@ -308,6 +308,7 @@ int main(int argc, char *argv[]) {
         {"wild",           mergesort_wild},
         {"powersort",      mergesort_powersort},
         {"powersort_trie", mergesort_powersort_trie}
+        //{"powersort_trie_test", mergesort_powersort_trie_test}
         /* Add new variants here */
     };
     const size_t algo_count = ARRAY_LEN(algos);
