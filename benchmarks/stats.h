@@ -28,6 +28,20 @@ void csv_write_row(FILE *fp,
                    const char *base_name,
                    const BenchStats *stats,
                    double speedup_median);
+
+FILE *csv_open_sweep(const char *path);
+void csv_write_sweep_row(FILE *fp,
+                         const char *sweep_name,
+                         const char *param_name,
+                         double param_value,
+                         size_t n,
+                         size_t batch_count,
+                         size_t working_set_mb,
+                         const char *algo_name,
+                         const char *base_name,
+                         const BenchStats *stats,
+                         double speedup_median);
+
 void csv_close(FILE *fp);
 
 #endif

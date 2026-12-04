@@ -1,0 +1,377 @@
+#include "sweeps.h"
+#include "stats.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define ARRAY_LEN(arr) (sizeof(arr) / sizeof((arr)[0]))
+
+typedef void (*SweepFillFn)(int *batch, size_t n, size_t batch_count,
+                            RngState *rng, double param);
+
+typedef struct {
+    const char *name;
+    const char *param_name;
+    const char *description;
+    const double *values;
+    size_t value_count;
+    bool stochastic;
+    SweepFillFn fill_fn;
+} SweepSpec;
+
+typedef struct {
+    SweepFillFn fn;
+    double param;
+} SweepFillCtx;
+
+static void sweep_batch_adapter(int *batch, size_t n, size_t batch_count,
+                                RngState *rng, const void *ctx) {
+    const SweepFillCtx *sctx = (const SweepFillCtx *)ctx;
+    sctx->fn(batch, n, batch_count, rng, sctx->param);
+}
+
+/* 1. Nearly sorted with varying swap percentage */
+static void fill_batch_swap_pct(int *batch, size_t n, size_t batch_count,
+                                RngState *rng, double swap_pct) {
+    long long raw = llround((swap_pct / 100.0) * (double)n);
+    size_t swaps = (raw > 0) ? (size_t)raw : 0;
+
+    for (size_t b = 0; b < batch_count; b++) {
+        int *arr = batch + b * n;
+        for (size_t i = 0; i < n; i++) {
+            arr[i] = (int)i;
+        }
+        if (n > 1) {
+            for (size_t s = 0; s < swaps; s++) {
+                size_t a = rng_bounded(rng, n);
+                size_t c = rng_bounded(rng, n);
+                int tmp = arr[a];
+                arr[a] = arr[c];
+                arr[c] = tmp;
+            }
+        }
+    }
+}
+
+/* 2. Block-sorted (k-sorted) with varying block size k */
+static void fill_batch_k_sorted(int *batch, size_t n, size_t batch_count,
+                                RngState *rng, double k_val) {
+    size_t k = (k_val >= 1.0) ? (size_t)llround(k_val) : 1;
+
+    for (size_t b = 0; b < batch_count; b++) {
+        int *arr = batch + b * n;
+        for (size_t i = 0; i < n; i++) {
+            arr[i] = (int)i;
+        }
+        if (k <= 1) {
+            continue;
+        }
+        for (size_t start = 0; start < n; start += k) {
+            size_t end = (start + k < n) ? (start + k) : n;
+            for (size_t i = end - 1; i > start; i--) {
+                size_t j = start + rng_bounded(rng, i - start + 1);
+                int tmp = arr[i];
+                arr[i] = arr[j];
+                arr[j] = tmp;
+            }
+        }
+    }
+}
+
+/* 3. R strictly ascending runs with exponentially distributed (skewed) lengths */
+static void fill_batch_skewed_runs(int *batch, size_t n, size_t batch_count,
+                                   RngState *rng, double run_count_val) {
+    if (n == 0) {
+        return;
+    }
+
+    size_t r_count = (run_count_val >= 1.0) ? (size_t)llround(run_count_val) : 1;
+    if (r_count > n) {
+        r_count = n;
+    }
+
+    double *weights = malloc(r_count * sizeof(double));
+    if (!weights) {
+        fprintf(stderr, "Memory allocation failed in fill_batch_skewed_runs\n");
+        exit(EXIT_FAILURE);
+    }
+
+    const size_t extra = n - r_count;
+
+    for (size_t b = 0; b < batch_count; b++) {
+        int *arr = batch + b * n;
+        double total_w = 0.0;
+
+        for (size_t r = 0; r < r_count; r++) {
+            double u = (double)(rng_next_u64(rng) >> 11) * (1.0 / 9007199254740992.0);
+            if (u < 1e-12) {
+                u = 1e-12;
+            }
+            double w = -log(1.0 - u);
+            weights[r] = w;
+            total_w += w;
+        }
+
+        double cum_w = 0.0;
+        size_t allocated_extra = 0;
+        size_t pos = 0;
+
+        for (size_t r = 0; r < r_count; r++) {
+            cum_w += weights[r];
+            size_t target_extra = (r + 1 == r_count)
+                                      ? extra
+                                      : (size_t)((cum_w / total_w) * (double)extra);
+            if (target_extra < allocated_extra) {
+                target_extra = allocated_extra;
+            }
+            if (target_extra > extra) {
+                target_extra = extra;
+            }
+
+            size_t len = 1 + (target_extra - allocated_extra);
+            allocated_extra = target_extra;
+
+            /* Strictly increasing values spanning [0, n) so runs genuinely interleave */
+            for (size_t i = 0; i < len; i++) {
+                uint64_t lo = ((uint64_t)i * (uint64_t)n) / (uint64_t)len;
+                uint64_t hi = ((uint64_t)(i + 1) * (uint64_t)n) / (uint64_t)len;
+                uint64_t span = (hi > lo) ? (hi - lo) : 1;
+                arr[pos + i] = (int)(lo + rng_bounded(rng, (size_t)span));
+            }
+            pos += len;
+        }
+    }
+
+    free(weights);
+}
+
+/* 4. Uniform random integers with U distinct values */
+static void fill_batch_unique_vals(int *batch, size_t n, size_t batch_count,
+                                   RngState *rng, double unique_val) {
+    size_t u = (unique_val >= 1.0) ? (size_t)llround(unique_val) : 1;
+
+    for (size_t b = 0; b < batch_count; b++) {
+        int *arr = batch + b * n;
+        for (size_t i = 0; i < n; i++) {
+            arr[i] = (int)rng_bounded(rng, u);
+        }
+    }
+}
+
+/* 5. Sorted prefix + random unsorted tail (% of array) */
+static void fill_batch_sorted_tail(int *batch, size_t n, size_t batch_count,
+                                   RngState *rng, double tail_pct) {
+    long long raw = llround((tail_pct / 100.0) * (double)n);
+    size_t tail = (raw > 0) ? (size_t)raw : 0;
+    if (tail > n) {
+        tail = n;
+    }
+    size_t prefix = n - tail;
+
+    for (size_t b = 0; b < batch_count; b++) {
+        int *arr = batch + b * n;
+        for (size_t i = 0; i < prefix; i++) {
+            arr[i] = (int)i;
+        }
+        for (size_t i = prefix; i < n; i++) {
+            arr[i] = (n > 0) ? (int)rng_bounded(rng, n) : 0;
+        }
+    }
+}
+
+static const double SWAP_PCT_VALS[] = {
+    0.0, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0
+};
+
+static const double K_SORTED_VALS[] = {
+    1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384
+};
+
+static const double SKEWED_RUNS_VALS[] = {
+    2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096, 16384, 65536
+};
+
+static const double UNIQUE_VALS[] = {
+    1, 2, 4, 8, 16, 64, 256, 1024, 16384, 262144
+};
+
+static const double SORTED_TAIL_VALS[] = {
+    0.0, 0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0, 75.0, 100.0
+};
+
+static const SweepSpec SWEEPS[] = {
+    {
+        "swap_pct", "swap_pct",
+        "Sorted array with random swaps (% of n)",
+        SWAP_PCT_VALS, ARRAY_LEN(SWAP_PCT_VALS), true, fill_batch_swap_pct
+    },
+    {
+        "k_sorted", "block_k",
+        "Locally shuffled blocks of size k",
+        K_SORTED_VALS, ARRAY_LEN(K_SORTED_VALS), true, fill_batch_k_sorted
+    },
+    {
+        "skewed_runs", "run_count",
+        "R strictly ascending runs with exponential (unequal) lengths",
+        SKEWED_RUNS_VALS, ARRAY_LEN(SKEWED_RUNS_VALS), true, fill_batch_skewed_runs
+    },
+    {
+        "unique_vals", "unique_count",
+        "Uniform random values in [0, U)",
+        UNIQUE_VALS, ARRAY_LEN(UNIQUE_VALS), true, fill_batch_unique_vals
+    },
+    {
+        "sorted_tail", "tail_pct",
+        "Sorted prefix followed by random unsorted tail (% of n)",
+        SORTED_TAIL_VALS, ARRAY_LEN(SORTED_TAIL_VALS), true, fill_batch_sorted_tail
+    }
+};
+
+void sweeps_print_list(FILE *out) {
+    fprintf(out, "Available sweeps (or 'all'):\n");
+    for (size_t i = 0; i < ARRAY_LEN(SWEEPS); i++) {
+        fprintf(out, "  %-13s (%s): %s [%zu points]\n",
+                SWEEPS[i].name, SWEEPS[i].param_name,
+                SWEEPS[i].description, SWEEPS[i].value_count);
+    }
+}
+
+bool sweeps_is_valid_name(const char *name) {
+    if (!name) {
+        return false;
+    }
+    if (strcmp(name, "all") == 0) {
+        return true;
+    }
+    for (size_t i = 0; i < ARRAY_LEN(SWEEPS); i++) {
+        if (strcmp(SWEEPS[i].name, name) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void print_sweep_separator(size_t algo_count) {
+    printf("----------------+--------+-------------------");
+    for (size_t a = 1; a < algo_count; a++) {
+        printf("+-------------------+----------");
+    }
+    printf("\n");
+}
+
+int sweeps_run(const Algorithm *algos, size_t algo_count,
+               size_t base_idx, const char *sweep_name,
+               size_t n, int num_seeds, size_t working_set_mb,
+               const char *csv_path) {
+    const size_t working_set_bytes = working_set_mb * (size_t)1024 * (size_t)1024;
+    const size_t batch_count = calc_batch_count(n, working_set_bytes);
+    const size_t batch_elems = batch_count * n;
+
+    FILE *csv_fp = NULL;
+    if (csv_path) {
+        csv_fp = csv_open_sweep(csv_path);
+        if (!csv_fp) {
+            return EXIT_FAILURE;
+        }
+    }
+
+    int *base_batch = malloc(batch_elems * sizeof(int));
+    int *work_batch = malloc(batch_elems * sizeof(int));
+    double *samples = malloc(algo_count * (size_t)num_seeds * sizeof(double));
+    BenchStats *stats = malloc(algo_count * sizeof(BenchStats));
+
+    if (!base_batch || !work_batch || !samples || !stats) {
+        fprintf(stderr, "Memory allocation failed for sweep (n=%zu, batch=%zu)\n",
+                n, batch_count);
+        free(base_batch);
+        free(work_batch);
+        free(samples);
+        free(stats);
+        csv_close(csv_fp);
+        return EXIT_FAILURE;
+    }
+
+    printf("Parameter Sweep: %s | n=%zu | Batch=%zu | Base: %s | Working set: %zu MB | Seeds: %d | Metric: median \xc2\xb1 IQR (ms)\n",
+           sweep_name, n, batch_count, algos[base_idx].name, working_set_mb, num_seeds);
+    if (csv_path) {
+        printf("Exporting sweep stats to: %s\n", csv_path);
+    }
+
+    const bool run_all = (strcmp(sweep_name, "all") == 0);
+
+    for (size_t sw = 0; sw < ARRAY_LEN(SWEEPS); sw++) {
+        const SweepSpec *spec = &SWEEPS[sw];
+        if (!run_all && strcmp(spec->name, sweep_name) != 0) {
+            continue;
+        }
+
+        printf("\n=== %s: %s ===\n", spec->name, spec->description);
+        printf("%-15s | %6s | %-17s ",
+               spec->param_name, "Batch", algos[base_idx].name);
+        for (size_t a = 0; a < algo_count; a++) {
+            if (a == base_idx) {
+                continue;
+            }
+            printf("| %-17s | %8s ", algos[a].name, "Speedup");
+        }
+        printf("\n");
+        print_sweep_separator(algo_count);
+
+        for (size_t p = 0; p < spec->value_count; p++) {
+            double param_val = spec->values[p];
+            SweepFillCtx ctx = { spec->fill_fn, param_val };
+
+            char label[96];
+            snprintf(label, sizeof(label), "%s(%s=%.6g)",
+                     spec->name, spec->param_name, param_val);
+
+            uint64_t case_id = (uint64_t)(10000 + sw * 256 + p);
+
+            benchmark_run_case(algos, algo_count,
+                               sweep_batch_adapter, &ctx,
+                               spec->stochastic, case_id, label,
+                               n, batch_count,
+                               base_batch, work_batch,
+                               num_seeds, samples, stats);
+
+            double base_med = stats[base_idx].median_ms;
+
+            printf("%15.6g | %6zu | %8.3f \xc2\xb1 %6.3f ",
+                   param_val, batch_count,
+                   base_med, stats[base_idx].iqr_ms);
+
+            for (size_t a = 0; a < algo_count; a++) {
+                double speedup = (stats[a].median_ms > 0.0)
+                                     ? (base_med / stats[a].median_ms)
+                                     : 0.0;
+
+                if (csv_fp) {
+                    csv_write_sweep_row(csv_fp,
+                                        spec->name, spec->param_name, param_val,
+                                        n, batch_count, working_set_mb,
+                                        algos[a].name, algos[base_idx].name,
+                                        &stats[a], speedup);
+                }
+
+                if (a == base_idx) {
+                    continue;
+                }
+                printf("| %8.3f \xc2\xb1 %6.3f | %7.2fx ",
+                       stats[a].median_ms, stats[a].iqr_ms, speedup);
+            }
+            printf("\n");
+            fflush(stdout);
+        }
+
+        print_sweep_separator(algo_count);
+    }
+
+    free(base_batch);
+    free(work_batch);
+    free(samples);
+    free(stats);
+    csv_close(csv_fp);
+    return EXIT_SUCCESS;
+}

@@ -120,6 +120,61 @@ void csv_write_row(FILE *fp,
     fflush(fp);
 }
 
+FILE *csv_open_sweep(const char *path) {
+    FILE *fp = fopen(path, "w");
+    if (!fp) {
+        perror(path);
+        return NULL;
+    }
+
+    fprintf(fp,
+            "sweep,param_name,param_value,n,batch,seeds,working_set_mb,"
+            "algorithm,base_algorithm,"
+            "mean_ms,median_ms,stddev_ms,iqr_ms,q1_ms,q3_ms,min_ms,max_ms,"
+            "speedup_median\n");
+    fflush(fp);
+    return fp;
+}
+
+void csv_write_sweep_row(FILE *fp,
+                         const char *sweep_name,
+                         const char *param_name,
+                         double param_value,
+                         size_t n,
+                         size_t batch_count,
+                         size_t working_set_mb,
+                         const char *algo_name,
+                         const char *base_name,
+                         const BenchStats *stats,
+                         double speedup_median) {
+    if (!fp || !stats) {
+        return;
+    }
+
+    fprintf(fp,
+            "%s,%s,%.6g,%zu,%zu,%zu,%zu,%s,%s,"
+            "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n",
+            sweep_name,
+            param_name,
+            param_value,
+            n,
+            batch_count,
+            stats->count,
+            working_set_mb,
+            algo_name,
+            base_name,
+            stats->mean_ms,
+            stats->median_ms,
+            stats->stddev_ms,
+            stats->iqr_ms,
+            stats->q1_ms,
+            stats->q3_ms,
+            stats->min_ms,
+            stats->max_ms,
+            speedup_median);
+    fflush(fp);
+}
+
 void csv_close(FILE *fp) {
     if (fp) {
         fclose(fp);

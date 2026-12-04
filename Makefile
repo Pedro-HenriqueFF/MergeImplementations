@@ -16,7 +16,7 @@ BENCH_OBJS := $(patsubst %.c, $(BUILD)/%.o, $(BENCH_SRCS))
 TEST_BIN  := $(BUILD)/test_sort
 BENCH_BIN := $(BUILD)/bench_runner
 
-.PHONY: all run test bench clean
+.PHONY: all run test bench sweep clean
 
 all: $(TARGET)
 
@@ -46,6 +46,9 @@ bench: $(BENCH_BIN)
 $(BENCH_BIN): $(BENCH_OBJS) $(CORE_OBJS)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $^ -o $@ -lm
+
+sweep: $(BENCH_BIN)
+	./$(BENCH_BIN) --sweep $(if $(SWEEP),$(SWEEP),all) $(if $(N),--n $(N)) $(if $(BASE),--base $(BASE)) $(if $(SEEDS),--seeds $(SEEDS)) $(if $(WS),--ws $(WS)) $(if $(CSV),--csv $(CSV))
 
 clean:
 	rm -rf $(BUILD)
