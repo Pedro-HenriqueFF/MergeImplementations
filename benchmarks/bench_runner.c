@@ -304,11 +304,13 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
 
 int main(int argc, char *argv[]) {
     const Algorithm algos[] = {
-        {"top_down",       mergesort_top_down},
-        {"wild",           mergesort_wild},
+        //{"top_down",       mergesort_top_down},
+        //{"wild",           mergesort_wild},
         {"powersort",      mergesort_powersort},
-        {"powersort_trie", mergesort_powersort_trie}
-        //{"powersort_trie_test", mergesort_powersort_trie_test}
+        {"powersort_minrun", mergesort_powersort_minrun},
+        {"powersort_trie", mergesort_powersort_trie},
+        {"powersort_trie_minrun", mergesort_powersort_trie_minrun}
+        //{"powersort_trie_128bit", mergesort_powersort_trie_128bit}
         /* Add new variants here */
     };
     const size_t algo_count = ARRAY_LEN(algos);
