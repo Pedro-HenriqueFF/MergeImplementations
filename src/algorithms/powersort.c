@@ -7,7 +7,6 @@
 
 typedef struct {
     size_t start;
-    ///size_t end;
     int power;
 } Run;
 
@@ -52,9 +51,7 @@ static int node_power(size_t n, size_t s1, size_t n1, size_t s2, size_t n2) {
         if (l >= n) {
             l -= n;
             r -= n;
-        } else if (r >= n) {
-            break;
-        }
+        } else if (r >= n) break;
         l <<= 1;
         r <<= 1;
     }
@@ -63,9 +60,7 @@ static int node_power(size_t n, size_t s1, size_t n1, size_t s2, size_t n2) {
 }
 
 void mergesort_powersort(int *arr, size_t n) {
-    if (arr == NULL || n <= 1) {
-        return;
-    }
+    if (arr == NULL || n <= 1) return;
 
     size_t s1 = 0;
     int reversed = 0;
@@ -94,7 +89,6 @@ void mergesort_powersort(int *arr, size_t n) {
         }
 
         stack[top].start = s1;
-        //stack[top].end = e1;
         stack[top].power = p;
         top++;
 

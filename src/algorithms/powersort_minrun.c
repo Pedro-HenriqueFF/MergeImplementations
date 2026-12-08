@@ -8,7 +8,6 @@
 
 typedef struct {
     size_t start;
-    ///size_t end;
     int power;
 } Run;
 
@@ -77,9 +76,7 @@ static int node_power(size_t n, size_t s1, size_t n1, size_t s2, size_t n2) {
         if (l >= n) {
             l -= n;
             r -= n;
-        } else if (r >= n) {
-            break;
-        }
+        } else if (r >= n) break;
         l <<= 1;
         r <<= 1;
     }

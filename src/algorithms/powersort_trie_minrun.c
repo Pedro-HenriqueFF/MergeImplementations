@@ -64,8 +64,8 @@ static size_t extend_run(int *arr, size_t start, size_t end, size_t n) {
 }
 
 /* Computes the node index of run i */
-static size_t node_index(size_t n, size_t start_1, size_t start_2) {
-    return ((start_1 + start_2) << 31) / n;
+static size_t node_index(size_t n, size_t s1, size_t s2) {
+    return ((s1 + s2) << 31) / n;
 }
 
 static int MSB(size_t i1, size_t i2) {

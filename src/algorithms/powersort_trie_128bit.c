@@ -7,7 +7,6 @@
 
 typedef struct {
     size_t start;
-    ///size_t end;
     int lca;
 } Run;
 
@@ -41,8 +40,8 @@ static size_t next_run(int *arr, size_t start, size_t n, int *was_reversed) {
 }
 
 /* Computes the node index of run i */
-static uint64_t node_index(size_t n, size_t start1, size_t start2) {
-    return (uint64_t)((((__uint128_t)start1 + (__uint128_t)start2) << 63) / n);
+static uint64_t node_index(size_t n, size_t s1, size_t s2) {
+    return (uint64_t)((((__uint128_t)s1 + (__uint128_t)s2) << 63) / n);
 }
 
 static int MSB(size_t i1, size_t i2) {
@@ -83,7 +82,6 @@ void mergesort_powersort_trie_128bit(int *arr, size_t n) {
         }
 
         stack[top].start = s1;
-        //stack[top].end = e1;
         stack[top].lca = l;
         top++;
 
