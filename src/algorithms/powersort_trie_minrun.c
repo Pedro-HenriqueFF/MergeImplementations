@@ -1,5 +1,7 @@
 #include "mergesort.h"
 #include "merge.h"
+#include <assert.h>
+#include <stdint.h>
 #include <stdlib.h>
 
 #define MAX_RUN_STACK 64
@@ -58,23 +60,31 @@ static size_t extend_run(int *arr, size_t start, size_t end, size_t n) {
     size_t min_end = (n - start < MIN_RUN) ? (n - 1) : (start + MIN_RUN - 1);
     if (end < min_end) {
         insertion_sort_range(arr, start, end, min_end);
-        return min_end; 
+        return min_end;
     }
     return end;
 }
 
 /* Computes the node index of run i */
-static size_t node_index(size_t n, size_t s1, size_t s2) {
+static uint64_t node_index(uint64_t n, uint64_t s1, uint64_t s2) {
     return ((s1 + s2) << 31) / n;
 }
 
-static int MSB(size_t i1, size_t i2) {
+static int MSB(uint64_t i1, uint64_t i2) {
+    assert(i1 != i2);
     return 63 - __builtin_clzll((unsigned long long)(i1 ^ i2));
 }
 
 void mergesort_powersort_trie_minrun(int *arr, size_t n) {
     if (arr == NULL || n <= 1) return;
 
+    /* 64-bit shifted division overflows / collides above n = 2^32;
+     * transparently fall back to bit-loop Powersort with MIN_RUN. */
+    if ((uint64_t)n > (UINT64_C(1) << 32)) {
+        mergesort_powersort_minrun(arr, n);
+        return;
+    }
+    
     size_t s1 = 0;
     int reversed = 0;
     size_t e1 = next_run(arr, s1, n, &reversed);
@@ -96,14 +106,15 @@ void mergesort_powersort_trie_minrun(int *arr, size_t n) {
     Run stack[MAX_RUN_STACK];
     size_t top = 0;
     //size_t k = (size_t)(64 - __builtin_clzll((unsigned long long)(n - 1)));
+    uint64_t n64 = (uint64_t)n;
 
-    size_t i1 = node_index(n, s1, e1+1);
+    uint64_t i1 = node_index(n64, (uint64_t)s1, (uint64_t)(e1 + 1));
 
     while (e1 + 1 < n) {
         size_t s2 = e1 + 1;
         size_t e2 = extend_run(arr, s2, next_run(arr, s2, n, NULL), n);
 
-        size_t i2 = node_index(n, s2, e2+1);
+        uint64_t i2 = node_index(n64, (uint64_t)s2, (uint64_t)(e2 + 1));
         int l = MSB(i1, i2); // MSB between i_y and i_z
 
         while (top > 0 && stack[top - 1].lca < l) {

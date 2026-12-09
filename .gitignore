@@ -1,5 +1,13 @@
+# Build directories
 build/
 build-native/
 build-san/
-results/
-plots/
+
+# Object and dependency files (in case of manual builds)
+*.o
+*.d
+
+# Optional: uncomment if you want to keep future benchmark outputs out of Git
+results/*128mb.csv
+results/*1m.csv
+# plots/**/*.png

@@ -3,12 +3,37 @@
 #include "harness.h"
 #include "utils.h"
 
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 #define BASE_SEED UINT64_C(2000)
+
+typedef struct {
+    uint64_t sum;
+    uint64_t xr;
+} MultisetHash;
+
+static inline uint64_t mix64(uint64_t x) {
+    x += UINT64_C(0x9e3779b97f4a7c15);
+    x = (x ^ (x >> 30)) * UINT64_C(0xbf58476d1ce4e5b9);
+    x = (x ^ (x >> 27)) * UINT64_C(0x94d049bb133111eb);
+    return x ^ (x >> 31);
+}
+
+static MultisetHash multiset_hash(const int *arr, size_t count) {
+    uint64_t sum = 0;
+    uint64_t xr = 0;
+    for (size_t i = 0; i < count; i++) {
+        uint64_t h = mix64((uint64_t)(uint32_t)arr[i]);
+        sum += h;
+        xr ^= h;
+    }
+    MultisetHash out = { sum, xr };
+    return out;
+}
 
 double now_ms(void) {
 #if defined(CLOCK_MONOTONIC)
@@ -36,12 +61,15 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
                         int *base_batch, int *work_batch,
                         int num_seeds, double *samples,
                         BenchStats *stats_out) {
-    const size_t batch_bytes = batch_count * n * sizeof(int);
+    const size_t batch_elems = batch_count * n;
+    const size_t batch_bytes = batch_elems * sizeof(int);
+    MultisetHash expected_hash = { 0, 0 };
 
     if (!stochastic) {
         RngState det_rng;
         rng_seed(&det_rng, BASE_SEED ^ (case_id << 16));
         fill_fn(base_batch, n, batch_count, &det_rng, fill_ctx);
+        expected_hash = multiset_hash(base_batch, batch_elems);
     }
 
     /* Single-array warm-up per algorithm */
@@ -66,6 +94,7 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
             RngState rng;
             rng_seed(&rng, seed);
             fill_fn(base_batch, n, batch_count, &rng, fill_ctx);
+            expected_hash = multiset_hash(base_batch, batch_elems);
         }
 
         /* Interleave algorithms and rotate starting order across seeds */
@@ -87,6 +116,14 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
                             algos[a].name, case_label, n, seed_idx, b);
                     exit(EXIT_FAILURE);
                 }
+            }
+
+            MultisetHash actual_hash = multiset_hash(work_batch, batch_elems);
+            if (actual_hash.sum != expected_hash.sum || actual_hash.xr != expected_hash.xr) {
+                fprintf(stderr,
+                        "ERROR: '%s' corrupted elements on '%s' (n=%zu, seed=%d)\n",
+                        algos[a].name, case_label, n, seed_idx);
+                exit(EXIT_FAILURE);
             }
 
             samples[a * (size_t)num_seeds + (size_t)seed_idx] =
