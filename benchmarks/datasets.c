@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+__extension__ typedef unsigned __int128 u128_t;
+
 static uint64_t splitmix64_next(uint64_t *state) {
     uint64_t z = (*state += UINT64_C(0x9e3779b97f4a7c15));
     z = (z ^ (z >> 30)) * UINT64_C(0xbf58476d1ce4e5b9);
@@ -43,11 +45,23 @@ int rng_next_int(RngState *rng) {
     return (int)(rng_next_u64(rng) >> 33);
 }
 
+/* Unbiased bounded random integer in [0, bound) via Lemire's multiply-shift. */
 size_t rng_bounded(RngState *rng, size_t bound) {
-    if (bound == 0) {
+    if (bound <= 1) {
         return 0;
     }
-    return (size_t)(rng_next_u64(rng) % (uint64_t)bound);
+
+    uint64_t s = (uint64_t)bound;
+    u128_t m = (u128_t)rng_next_u64(rng) * (u128_t)s;
+    uint64_t l = (uint64_t)m;
+    if (l < s) {
+        uint64_t t = (UINT64_C(0) - s) % s;
+        while (l < t) {
+            m = (u128_t)rng_next_u64(rng) * (u128_t)s;
+            l = (uint64_t)m;
+        }
+    }
+    return (size_t)(m >> 64);
 }
 
 bool is_stochastic_dist(Distribution dist) {

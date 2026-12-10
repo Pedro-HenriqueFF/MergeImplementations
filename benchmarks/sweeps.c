@@ -10,6 +10,7 @@
 
 typedef void (*SweepFillFn)(int *batch, size_t n, size_t batch_count,
                             RngState *rng, double param);
+typedef bool (*SweepStochasticFn)(double param);
 
 typedef struct {
     const char *name;
@@ -17,7 +18,7 @@ typedef struct {
     const char *description;
     const double *values;
     size_t value_count;
-    bool stochastic;
+    SweepStochasticFn is_stochastic;
     SweepFillFn fill_fn;
 } SweepSpec;
 
@@ -201,31 +202,49 @@ static const double SORTED_TAIL_VALS[] = {
     0.0, 0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0, 75.0, 100.0
 };
 
+static bool is_stochastic_gt_zero(double param) {
+    return param > 0.0;
+}
+
+static bool is_stochastic_gt_one(double param) {
+    return llround(param) > 1;
+}
+
+static bool is_stochastic_always(double param) {
+    (void)param;
+    return true;
+}
+
 static const SweepSpec SWEEPS[] = {
     {
         "swap_pct", "swap_pct",
         "Sorted array with random swaps (% of n)",
-        SWAP_PCT_VALS, ARRAY_LEN(SWAP_PCT_VALS), true, fill_batch_swap_pct
+        SWAP_PCT_VALS, ARRAY_LEN(SWAP_PCT_VALS),
+        is_stochastic_gt_zero, fill_batch_swap_pct
     },
     {
         "k_sorted", "block_k",
         "Locally shuffled blocks of size k",
-        K_SORTED_VALS, ARRAY_LEN(K_SORTED_VALS), true, fill_batch_k_sorted
+        K_SORTED_VALS, ARRAY_LEN(K_SORTED_VALS),
+        is_stochastic_gt_one, fill_batch_k_sorted
     },
     {
         "skewed_runs", "run_count",
         "R strictly ascending runs with exponential (unequal) lengths",
-        SKEWED_RUNS_VALS, ARRAY_LEN(SKEWED_RUNS_VALS), true, fill_batch_skewed_runs
+        SKEWED_RUNS_VALS, ARRAY_LEN(SKEWED_RUNS_VALS),
+        is_stochastic_always, fill_batch_skewed_runs
     },
     {
         "unique_vals", "unique_count",
         "Uniform random values in [0, U)",
-        UNIQUE_VALS, ARRAY_LEN(UNIQUE_VALS), true, fill_batch_unique_vals
+        UNIQUE_VALS, ARRAY_LEN(UNIQUE_VALS),
+        is_stochastic_gt_one, fill_batch_unique_vals
     },
     {
         "sorted_tail", "tail_pct",
         "Sorted prefix followed by random unsorted tail (% of n)",
-        SORTED_TAIL_VALS, ARRAY_LEN(SORTED_TAIL_VALS), true, fill_batch_sorted_tail
+        SORTED_TAIL_VALS, ARRAY_LEN(SORTED_TAIL_VALS),
+        is_stochastic_gt_zero, fill_batch_sorted_tail
     }
 };
 
@@ -345,9 +364,11 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
 
             uint64_t case_id = (uint64_t)(10000 + sw * 256 + p);
 
+            bool point_stochastic = spec->is_stochastic(param_val);
+
             benchmark_run_case(algos, algo_count,
                                sweep_batch_adapter, &ctx,
-                               spec->stochastic, case_id, label,
+                               point_stochastic, case_id, label,
                                n, batch_count,
                                base_batch, work_batch,
                                alloc_mode,
