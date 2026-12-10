@@ -8,7 +8,7 @@ Practical C implementations and a benchmarking harness for comparing classical a
 
 ## Implemented Algorithms
 
-All variants expose both a self-allocating public entry point (`void (*sort_fn)(int *arr, size_t n)`) and a caller-buffered entry point (`void (*sort_buf_fn)(int *arr, size_t n, int *buf)` requiring $\lfloor n/2 \rfloor$ scratch elements). Every variant uses a shared half-size auxiliary buffer (`merge_buffered`) that copies the smaller of the two runs before merging.
+All variants expose both a self-allocating public entry point (`void (*sort_fn)(int *arr, size_t n)`) and a caller-buffered entry point (`void (*sort_buf_fn)(int *arr, size_t n, int *buf)` requiring $\lfloor n/2 \rfloor$ scratch elements). Every variant uses a shared half-size auxiliary buffer (`merge_buffered`) that copies the smaller of the two runs before merging; the Powersort variants additionally use an inline `merge_buffered_checked` fast-exit when adjacent runs are already ordered.
 
 | CLI Name | Functions | Description |
 | :--- | :--- | :--- |
@@ -16,9 +16,9 @@ All variants expose both a self-allocating public entry point (`void (*sort_fn)(
 | `wild` | `mergesort_wild[_buf]` | Top-down mergesort that skips merging when `arr[mid] <= arr[mid + 1]`. |
 | `powersort` | `mergesort_powersort[_buf]` | Adaptive natural mergesort (Munro & Wild) using optimal merge-tree node powers. |
 | `powersort_minrun` | `mergesort_powersort_minrun[_buf]` | Powersort extending short natural runs to `MIN_RUN = 24` via insertion sort. |
-| `powersort_trie` | `mergesort_powersort_trie[_buf]` | Powersort variant computing merge priorities via 64-bit trie node indices and `__builtin_clzll` LCA. |
-| `powersort_trie_minrun` | `mergesort_powersort_trie_minrun[_buf]` | Trie-based Powersort with `MIN_RUN = 24` insertion-sort run extension. |
-| `powersort_trie_128bit` | `mergesort_powersort_trie_128bit[_buf]` | Trie-based Powersort using 128-bit intermediate arithmetic for `node_index`. |
+| `powersort_trie` | `mergesort_powersort_trie[_buf]` | Powersort variant computing merge priorities via 64-bit precomputed-reciprocal trie node indices and `__builtin_clzll` LCA. |
+| `powersort_trie_minrun` | `mergesort_powersort_trie_minrun[_buf]` | Trie-based Powersort (precomputed reciprocal) with `MIN_RUN = 24` insertion-sort run extension. |
+| `powersort_trie_128bit` | `mergesort_powersort_trie_128bit[_buf]` | Trie-based Powersort using a 128-bit normalized reciprocal multiply-shift for `node_index`. |
 
 ## Project Structure
 
@@ -34,6 +34,7 @@ All variants expose both a self-allocating public entry point (`void (*sort_fn)(
 │   └── algorithms/
 │       ├── merge.h
 │       ├── merge.c
+│       ├── powersort_common.h
 │       ├── powersort.c
 │       ├── powersort_minrun.c
 │       ├── powersort_trie.c

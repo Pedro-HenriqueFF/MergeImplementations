@@ -1,82 +1,19 @@
 #include "mergesort.h"
 #include "merge.h"
-#include <assert.h>
+#include "powersort_common.h"
 #include <stdint.h>
 #include <stdlib.h>
-
-#define MAX_RUN_STACK 64
-#define MIN_RUN 24
 
 typedef struct {
     size_t start;
     int lca;
 } Run;
 
-static void reverse_range(int *arr, size_t left, size_t right) {
-    while (left < right) {
-        int tmp = arr[left];
-        arr[left] = arr[right];
-        arr[right] = tmp;
-        left++;
-        right--;
-    }
-}
-
-/* Scans the next maximal monotonic run starting at `start` and returns its
- * inclusive end index. Strictly decreasing runs are reversed in-place to
- * preserve stability. */
-static size_t next_run(int *arr, size_t start, size_t n, int *was_reversed) {
-    size_t end = start;
-    if (was_reversed) *was_reversed = 0;
-    if (end + 1 >= n) return end;
-
-    if (arr[end] <= arr[end + 1]) {
-        end++;
-        while (end + 1 < n && arr[end] <= arr[end + 1]) end++;
-    } else {
-        end++;
-        while (end + 1 < n && arr[end] > arr[end + 1]) end++;
-        reverse_range(arr, start, end);
-        if (was_reversed) *was_reversed = 1;
-    }
-
-    return end;
-}
-
-/* Stably extends the already-sorted prefix arr[start..sorted_end]
- * across arr[start..end] using insertion sort. */
-static void insertion_sort_range(int *arr, size_t start, size_t sorted_end, size_t end) {
-    for (size_t i = sorted_end + 1; i <= end; i++) {
-        int key = arr[i];
-        size_t j = i;
-        while (j > start && arr[j - 1] > key) {
-            arr[j] = arr[j - 1];
-            j--;
-        }
-        arr[j] = key;
-    }
-}
-
-/* Extends run [start..end] to at least MIN_RUN elements (clamped to n - 1). */
-static size_t extend_run(int *arr, size_t start, size_t end, size_t n) {
-    size_t min_end = (n - start < MIN_RUN) ? (n - 1) : (start + MIN_RUN - 1);
-    if (end < min_end) {
-        insertion_sort_range(arr, start, end, min_end);
-        return min_end;
-    }
-    return end;
-}
-
 /* Computes a fixed-point node index of run [s1, s2) using a precomputed
  * reciprocal inv = ceil(2^62 / n). */
 static inline uint64_t node_index(uint64_t inv, uint64_t s1, uint64_t s2) {
     //return ((s1 + s2) << 31) / n;
     return (s1 + s2) * inv;
-}
-
-static int MSB(uint64_t i1, uint64_t i2) {
-    assert(i1 != i2);
-    return 63 - __builtin_clzll((unsigned long long)(i1 ^ i2));
 }
 
 static void powersort_trie_minrun_core(int *arr, size_t n, int *buf, size_t s1, size_t e1) {
@@ -95,7 +32,7 @@ static void powersort_trie_minrun_core(int *arr, size_t n, int *buf, size_t s1, 
         size_t e2 = extend_run(arr, s2, next_run(arr, s2, n, NULL), n);
 
         uint64_t i2 = node_index(inv, (uint64_t)s2, (uint64_t)(e2 + 1));
-        int l = MSB(i1, i2); /* MSB between i_y and i_z */
+        int l = trie_msb(i1, i2); /* MSB between i_y and i_z */
 
         while (top > 0 && stack[top - 1].lca < l) {
             Run prev = stack[--top];
