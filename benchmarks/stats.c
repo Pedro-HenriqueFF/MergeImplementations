@@ -70,6 +70,39 @@ BenchStats stats_compute(const double *samples, size_t count) {
     return s;
 }
 
+PairedSpeedup stats_paired_speedup(const double *base_samples,
+                                   const double *algo_samples,
+                                   size_t count) {
+    PairedSpeedup ps = { 0.0, 0.0 };
+    if (!base_samples || !algo_samples || count == 0) {
+        return ps;
+    }
+
+    double *ratios = malloc(count * sizeof(double));
+    if (!ratios) {
+        fprintf(stderr, "Memory allocation failed in stats_paired_speedup\n");
+        exit(EXIT_FAILURE);
+    }
+
+    for (size_t i = 0; i < count; i++) {
+        ratios[i] = (algo_samples[i] > 0.0)
+                        ? (base_samples[i] / algo_samples[i])
+                        : 0.0;
+    }
+
+    qsort(ratios, count, sizeof(double), cmp_double);
+
+    double q1 = percentile_sorted(ratios, count, 0.25);
+    double med = percentile_sorted(ratios, count, 0.50);
+    double q3 = percentile_sorted(ratios, count, 0.75);
+
+    free(ratios);
+
+    ps.median = med;
+    ps.iqr = q3 - q1;
+    return ps;
+}
+
 FILE *csv_open(const char *path) {
     FILE *fp = fopen(path, "w");
     if (!fp) {
@@ -80,7 +113,7 @@ FILE *csv_open(const char *path) {
     fprintf(fp,
             "dataset,n,batch,seeds,working_set_mb,algorithm,base_algorithm,"
             "mean_ms,median_ms,stddev_ms,iqr_ms,q1_ms,q3_ms,min_ms,max_ms,"
-            "speedup_median\n");
+            "speedup_median,paired_speedup_median,paired_speedup_iqr\n");
     fflush(fp);
     return fp;
 }
@@ -93,14 +126,15 @@ void csv_write_row(FILE *fp,
                    const char *algo_name,
                    const char *base_name,
                    const BenchStats *stats,
-                   double speedup_median) {
-    if (!fp || !stats) {
+                   double speedup_median,
+                   const PairedSpeedup *paired_speedup) {
+    if (!fp || !stats || !paired_speedup) {
         return;
     }
 
     fprintf(fp,
             "%s,%zu,%zu,%zu,%zu,%s,%s,"
-            "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n",
+            "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n",
             dataset,
             n,
             batch_count,
@@ -116,7 +150,9 @@ void csv_write_row(FILE *fp,
             stats->q3_ms,
             stats->min_ms,
             stats->max_ms,
-            speedup_median);
+            speedup_median,
+            paired_speedup->median,
+            paired_speedup->iqr);
     fflush(fp);
 }
 
@@ -131,7 +167,7 @@ FILE *csv_open_sweep(const char *path) {
             "sweep,param_name,param_value,n,batch,seeds,working_set_mb,"
             "algorithm,base_algorithm,"
             "mean_ms,median_ms,stddev_ms,iqr_ms,q1_ms,q3_ms,min_ms,max_ms,"
-            "speedup_median\n");
+            "speedup_median,paired_speedup_median,paired_speedup_iqr\n");
     fflush(fp);
     return fp;
 }
@@ -146,14 +182,15 @@ void csv_write_sweep_row(FILE *fp,
                          const char *algo_name,
                          const char *base_name,
                          const BenchStats *stats,
-                         double speedup_median) {
-    if (!fp || !stats) {
+                         double speedup_median,
+                         const PairedSpeedup *paired_speedup) {
+    if (!fp || !stats || !paired_speedup) {
         return;
     }
 
     fprintf(fp,
             "%s,%s,%.6g,%zu,%zu,%zu,%zu,%s,%s,"
-            "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n",
+            "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n",
             sweep_name,
             param_name,
             param_value,
@@ -171,7 +208,77 @@ void csv_write_sweep_row(FILE *fp,
             stats->q3_ms,
             stats->min_ms,
             stats->max_ms,
-            speedup_median);
+            speedup_median,
+            paired_speedup->median,
+            paired_speedup->iqr);
+    fflush(fp);
+}
+
+FILE *csv_open_raw(const char *path) {
+    FILE *fp = fopen(path, "w");
+    if (!fp) {
+        perror(path);
+        return NULL;
+    }
+
+    fprintf(fp,
+            "dataset,n,batch,working_set_mb,alloc_mode,algorithm,seed_idx,time_ms\n");
+    fflush(fp);
+    return fp;
+}
+
+void csv_write_raw_row(FILE *fp,
+                       const char *dataset,
+                       size_t n,
+                       size_t batch_count,
+                       size_t working_set_mb,
+                       const char *alloc_mode,
+                       const char *algo_name,
+                       int seed_idx,
+                       double time_ms) {
+    if (!fp) {
+        return;
+    }
+
+    fprintf(fp, "%s,%zu,%zu,%zu,%s,%s,%d,%.6f\n",
+            dataset, n, batch_count, working_set_mb,
+            alloc_mode, algo_name, seed_idx, time_ms);
+    fflush(fp);
+}
+
+FILE *csv_open_sweep_raw(const char *path) {
+    FILE *fp = fopen(path, "w");
+    if (!fp) {
+        perror(path);
+        return NULL;
+    }
+
+    fprintf(fp,
+            "sweep,param_name,param_value,n,batch,working_set_mb,alloc_mode,"
+            "algorithm,seed_idx,time_ms\n");
+    fflush(fp);
+    return fp;
+}
+
+void csv_write_sweep_raw_row(FILE *fp,
+                             const char *sweep_name,
+                             const char *param_name,
+                             double param_value,
+                             size_t n,
+                             size_t batch_count,
+                             size_t working_set_mb,
+                             const char *alloc_mode,
+                             const char *algo_name,
+                             int seed_idx,
+                             double time_ms) {
+    if (!fp) {
+        return;
+    }
+
+    fprintf(fp, "%s,%s,%.6g,%zu,%zu,%zu,%s,%s,%d,%.6f\n",
+            sweep_name, param_name, param_value,
+            n, batch_count, working_set_mb,
+            alloc_mode, algo_name, seed_idx, time_ms);
     fflush(fp);
 }
 

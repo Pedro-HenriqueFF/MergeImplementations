@@ -264,7 +264,8 @@ static void print_sweep_separator(size_t algo_count) {
 int sweeps_run(const Algorithm *algos, size_t algo_count,
                size_t base_idx, const char *sweep_name,
                size_t n, int num_seeds, size_t working_set_mb,
-               AllocMode alloc_mode, const char *csv_path) {
+               AllocMode alloc_mode, const char *csv_path,
+               const char *raw_csv_path) {
     const size_t working_set_bytes = working_set_mb * (size_t)1024 * (size_t)1024;
     const size_t batch_count = calc_batch_count(n, working_set_bytes);
     const size_t batch_elems = batch_count * n;
@@ -273,6 +274,15 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
     if (csv_path) {
         csv_fp = csv_open_sweep(csv_path);
         if (!csv_fp) {
+            return EXIT_FAILURE;
+        }
+    }
+
+    FILE *raw_csv_fp = NULL;
+    if (raw_csv_path) {
+        raw_csv_fp = csv_open_sweep_raw(raw_csv_path);
+        if (!raw_csv_fp) {
+            csv_close(csv_fp);
             return EXIT_FAILURE;
         }
     }
@@ -290,14 +300,19 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
         free(samples);
         free(stats);
         csv_close(csv_fp);
+        csv_close(raw_csv_fp);
         return EXIT_FAILURE;
     }
 
+    const char *alloc_name = alloc_mode_name(alloc_mode);
     printf("Parameter Sweep: %s | n=%zu | Batch=%zu | Base: %s | Working set: %zu MB | Alloc: %s | Seeds: %d | Metric: median \xc2\xb1 IQR (ms)\n",
            sweep_name, n, batch_count, algos[base_idx].name, working_set_mb,
-           alloc_mode_name(alloc_mode), num_seeds);
+           alloc_name, num_seeds);
     if (csv_path) {
         printf("Exporting sweep stats to: %s\n", csv_path);
+    }
+    if (raw_csv_path) {
+        printf("Exporting raw sweep samples to: %s\n", raw_csv_path);
     }
 
     const bool run_all = (strcmp(sweep_name, "all") == 0);
@@ -338,6 +353,7 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
                                alloc_mode,
                                num_seeds, samples, stats);
 
+            const double *base_samples = samples + base_idx * (size_t)num_seeds;
             double base_med = stats[base_idx].median_ms;
 
             printf("%15.6g | %6zu | %8.3f \xc2\xb1 %6.3f ",
@@ -345,23 +361,37 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
                    base_med, stats[base_idx].iqr_ms);
 
             for (size_t a = 0; a < algo_count; a++) {
+                const double *algo_samples = samples + a * (size_t)num_seeds;
                 double speedup = (stats[a].median_ms > 0.0)
                                      ? (base_med / stats[a].median_ms)
                                      : 0.0;
+                PairedSpeedup paired = stats_paired_speedup(base_samples,
+                                                            algo_samples,
+                                                            (size_t)num_seeds);
 
                 if (csv_fp) {
                     csv_write_sweep_row(csv_fp,
                                         spec->name, spec->param_name, param_val,
                                         n, batch_count, working_set_mb,
                                         algos[a].name, algos[base_idx].name,
-                                        &stats[a], speedup);
+                                        &stats[a], speedup, &paired);
+                }
+
+                if (raw_csv_fp) {
+                    for (int seed_idx = 0; seed_idx < num_seeds; seed_idx++) {
+                        csv_write_sweep_raw_row(raw_csv_fp,
+                                                spec->name, spec->param_name, param_val,
+                                                n, batch_count, working_set_mb,
+                                                alloc_name, algos[a].name,
+                                                seed_idx, algo_samples[seed_idx]);
+                    }
                 }
 
                 if (a == base_idx) {
                     continue;
                 }
                 printf("| %8.3f \xc2\xb1 %6.3f | %7.2fx ",
-                       stats[a].median_ms, stats[a].iqr_ms, speedup);
+                       stats[a].median_ms, stats[a].iqr_ms, paired.median);
             }
             printf("\n");
             fflush(stdout);
@@ -375,5 +405,6 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
     free(samples);
     free(stats);
     csv_close(csv_fp);
+    csv_close(raw_csv_fp);
     return EXIT_SUCCESS;
 }

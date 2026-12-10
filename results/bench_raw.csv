@@ -1,0 +1,901 @@
+dataset,n,batch,working_set_mb,alloc_mode,algorithm,seed_idx,time_ms
+Random,10000,420,16,prealloc,top_down,0,0.524996
+Random,10000,420,16,prealloc,top_down,1,0.508575
+Random,10000,420,16,prealloc,top_down,2,0.543873
+Random,10000,420,16,prealloc,top_down,3,0.515759
+Random,10000,420,16,prealloc,top_down,4,0.510071
+Random,10000,420,16,prealloc,powersort_trie,0,0.525377
+Random,10000,420,16,prealloc,powersort_trie,1,0.529132
+Random,10000,420,16,prealloc,powersort_trie,2,0.545888
+Random,10000,420,16,prealloc,powersort_trie,3,0.533286
+Random,10000,420,16,prealloc,powersort_trie,4,0.540335
+Random,10000,420,16,prealloc,powersort_trie_128bit,0,0.542349
+Random,10000,420,16,prealloc,powersort_trie_128bit,1,0.534626
+Random,10000,420,16,prealloc,powersort_trie_128bit,2,0.542589
+Random,10000,420,16,prealloc,powersort_trie_128bit,3,0.534831
+Random,10000,420,16,prealloc,powersort_trie_128bit,4,0.533550
+Sorted,10000,420,16,prealloc,top_down,0,0.096024
+Sorted,10000,420,16,prealloc,top_down,1,0.088546
+Sorted,10000,420,16,prealloc,top_down,2,0.088142
+Sorted,10000,420,16,prealloc,top_down,3,0.088899
+Sorted,10000,420,16,prealloc,top_down,4,0.089055
+Sorted,10000,420,16,prealloc,powersort_trie,0,0.003009
+Sorted,10000,420,16,prealloc,powersort_trie,1,0.004071
+Sorted,10000,420,16,prealloc,powersort_trie,2,0.002924
+Sorted,10000,420,16,prealloc,powersort_trie,3,0.002905
+Sorted,10000,420,16,prealloc,powersort_trie,4,0.004156
+Sorted,10000,420,16,prealloc,powersort_trie_128bit,0,0.002897
+Sorted,10000,420,16,prealloc,powersort_trie_128bit,1,0.002904
+Sorted,10000,420,16,prealloc,powersort_trie_128bit,2,0.003165
+Sorted,10000,420,16,prealloc,powersort_trie_128bit,3,0.002892
+Sorted,10000,420,16,prealloc,powersort_trie_128bit,4,0.002917
+Nearly Sorted,10000,420,16,prealloc,top_down,0,0.131912
+Nearly Sorted,10000,420,16,prealloc,top_down,1,0.128285
+Nearly Sorted,10000,420,16,prealloc,top_down,2,0.128842
+Nearly Sorted,10000,420,16,prealloc,top_down,3,0.128040
+Nearly Sorted,10000,420,16,prealloc,top_down,4,0.129842
+Nearly Sorted,10000,420,16,prealloc,powersort_trie,0,0.067345
+Nearly Sorted,10000,420,16,prealloc,powersort_trie,1,0.065291
+Nearly Sorted,10000,420,16,prealloc,powersort_trie,2,0.066806
+Nearly Sorted,10000,420,16,prealloc,powersort_trie,3,0.064829
+Nearly Sorted,10000,420,16,prealloc,powersort_trie,4,0.071508
+Nearly Sorted,10000,420,16,prealloc,powersort_trie_128bit,0,0.065551
+Nearly Sorted,10000,420,16,prealloc,powersort_trie_128bit,1,0.065887
+Nearly Sorted,10000,420,16,prealloc,powersort_trie_128bit,2,0.064746
+Nearly Sorted,10000,420,16,prealloc,powersort_trie_128bit,3,0.066243
+Nearly Sorted,10000,420,16,prealloc,powersort_trie_128bit,4,0.064966
+Reversed,10000,420,16,prealloc,top_down,0,0.101488
+Reversed,10000,420,16,prealloc,top_down,1,0.101089
+Reversed,10000,420,16,prealloc,top_down,2,0.102682
+Reversed,10000,420,16,prealloc,top_down,3,0.105036
+Reversed,10000,420,16,prealloc,top_down,4,0.100652
+Reversed,10000,420,16,prealloc,powersort_trie,0,0.005504
+Reversed,10000,420,16,prealloc,powersort_trie,1,0.005546
+Reversed,10000,420,16,prealloc,powersort_trie,2,0.006106
+Reversed,10000,420,16,prealloc,powersort_trie,3,0.006922
+Reversed,10000,420,16,prealloc,powersort_trie,4,0.006854
+Reversed,10000,420,16,prealloc,powersort_trie_128bit,0,0.006530
+Reversed,10000,420,16,prealloc,powersort_trie_128bit,1,0.006766
+Reversed,10000,420,16,prealloc,powersort_trie_128bit,2,0.006003
+Reversed,10000,420,16,prealloc,powersort_trie_128bit,3,0.006372
+Reversed,10000,420,16,prealloc,powersort_trie_128bit,4,0.005831
+Few Unique,10000,420,16,prealloc,top_down,0,0.286532
+Few Unique,10000,420,16,prealloc,top_down,1,0.284262
+Few Unique,10000,420,16,prealloc,top_down,2,0.296064
+Few Unique,10000,420,16,prealloc,top_down,3,0.284678
+Few Unique,10000,420,16,prealloc,top_down,4,0.287942
+Few Unique,10000,420,16,prealloc,powersort_trie,0,0.349649
+Few Unique,10000,420,16,prealloc,powersort_trie,1,0.299770
+Few Unique,10000,420,16,prealloc,powersort_trie,2,0.341412
+Few Unique,10000,420,16,prealloc,powersort_trie,3,0.300017
+Few Unique,10000,420,16,prealloc,powersort_trie,4,0.298896
+Few Unique,10000,420,16,prealloc,powersort_trie_128bit,0,0.305296
+Few Unique,10000,420,16,prealloc,powersort_trie_128bit,1,0.301975
+Few Unique,10000,420,16,prealloc,powersort_trie_128bit,2,0.312318
+Few Unique,10000,420,16,prealloc,powersort_trie_128bit,3,0.302223
+Few Unique,10000,420,16,prealloc,powersort_trie_128bit,4,0.304118
+All Equal,10000,420,16,prealloc,top_down,0,0.091952
+All Equal,10000,420,16,prealloc,top_down,1,0.090192
+All Equal,10000,420,16,prealloc,top_down,2,0.087417
+All Equal,10000,420,16,prealloc,top_down,3,0.087228
+All Equal,10000,420,16,prealloc,top_down,4,0.087479
+All Equal,10000,420,16,prealloc,powersort_trie,0,0.003508
+All Equal,10000,420,16,prealloc,powersort_trie,1,0.003595
+All Equal,10000,420,16,prealloc,powersort_trie,2,0.003257
+All Equal,10000,420,16,prealloc,powersort_trie,3,0.003757
+All Equal,10000,420,16,prealloc,powersort_trie,4,0.003542
+All Equal,10000,420,16,prealloc,powersort_trie_128bit,0,0.003011
+All Equal,10000,420,16,prealloc,powersort_trie_128bit,1,0.003203
+All Equal,10000,420,16,prealloc,powersort_trie_128bit,2,0.003395
+All Equal,10000,420,16,prealloc,powersort_trie_128bit,3,0.002903
+All Equal,10000,420,16,prealloc,powersort_trie_128bit,4,0.002929
+Sorted + Tail,10000,420,16,prealloc,top_down,0,0.112968
+Sorted + Tail,10000,420,16,prealloc,top_down,1,0.111736
+Sorted + Tail,10000,420,16,prealloc,top_down,2,0.111179
+Sorted + Tail,10000,420,16,prealloc,top_down,3,0.111679
+Sorted + Tail,10000,420,16,prealloc,top_down,4,0.110643
+Sorted + Tail,10000,420,16,prealloc,powersort_trie,0,0.034548
+Sorted + Tail,10000,420,16,prealloc,powersort_trie,1,0.030240
+Sorted + Tail,10000,420,16,prealloc,powersort_trie,2,0.030053
+Sorted + Tail,10000,420,16,prealloc,powersort_trie,3,0.029841
+Sorted + Tail,10000,420,16,prealloc,powersort_trie,4,0.030157
+Sorted + Tail,10000,420,16,prealloc,powersort_trie_128bit,0,0.030306
+Sorted + Tail,10000,420,16,prealloc,powersort_trie_128bit,1,0.029606
+Sorted + Tail,10000,420,16,prealloc,powersort_trie_128bit,2,0.029999
+Sorted + Tail,10000,420,16,prealloc,powersort_trie_128bit,3,0.029840
+Sorted + Tail,10000,420,16,prealloc,powersort_trie_128bit,4,0.030020
+Sawtooth,10000,420,16,prealloc,top_down,0,0.110012
+Sawtooth,10000,420,16,prealloc,top_down,1,0.109330
+Sawtooth,10000,420,16,prealloc,top_down,2,0.107606
+Sawtooth,10000,420,16,prealloc,top_down,3,0.107510
+Sawtooth,10000,420,16,prealloc,top_down,4,0.107972
+Sawtooth,10000,420,16,prealloc,powersort_trie,0,0.024078
+Sawtooth,10000,420,16,prealloc,powersort_trie,1,0.024127
+Sawtooth,10000,420,16,prealloc,powersort_trie,2,0.024244
+Sawtooth,10000,420,16,prealloc,powersort_trie,3,0.027439
+Sawtooth,10000,420,16,prealloc,powersort_trie,4,0.024592
+Sawtooth,10000,420,16,prealloc,powersort_trie_128bit,0,0.024463
+Sawtooth,10000,420,16,prealloc,powersort_trie_128bit,1,0.025655
+Sawtooth,10000,420,16,prealloc,powersort_trie_128bit,2,0.024693
+Sawtooth,10000,420,16,prealloc,powersort_trie_128bit,3,0.024875
+Sawtooth,10000,420,16,prealloc,powersort_trie_128bit,4,0.024254
+Organ Pipe,10000,420,16,prealloc,top_down,0,0.098739
+Organ Pipe,10000,420,16,prealloc,top_down,1,0.098956
+Organ Pipe,10000,420,16,prealloc,top_down,2,0.098190
+Organ Pipe,10000,420,16,prealloc,top_down,3,0.097682
+Organ Pipe,10000,420,16,prealloc,top_down,4,0.097959
+Organ Pipe,10000,420,16,prealloc,powersort_trie,0,0.008615
+Organ Pipe,10000,420,16,prealloc,powersort_trie,1,0.008525
+Organ Pipe,10000,420,16,prealloc,powersort_trie,2,0.008524
+Organ Pipe,10000,420,16,prealloc,powersort_trie,3,0.008335
+Organ Pipe,10000,420,16,prealloc,powersort_trie,4,0.008487
+Organ Pipe,10000,420,16,prealloc,powersort_trie_128bit,0,0.009012
+Organ Pipe,10000,420,16,prealloc,powersort_trie_128bit,1,0.008669
+Organ Pipe,10000,420,16,prealloc,powersort_trie_128bit,2,0.008509
+Organ Pipe,10000,420,16,prealloc,powersort_trie_128bit,3,0.007930
+Organ Pipe,10000,420,16,prealloc,powersort_trie_128bit,4,0.007895
+Rotated,10000,420,16,prealloc,top_down,0,0.094777
+Rotated,10000,420,16,prealloc,top_down,1,0.094065
+Rotated,10000,420,16,prealloc,top_down,2,0.092846
+Rotated,10000,420,16,prealloc,top_down,3,0.094888
+Rotated,10000,420,16,prealloc,top_down,4,0.093014
+Rotated,10000,420,16,prealloc,powersort_trie,0,0.005547
+Rotated,10000,420,16,prealloc,powersort_trie,1,0.005342
+Rotated,10000,420,16,prealloc,powersort_trie,2,0.005750
+Rotated,10000,420,16,prealloc,powersort_trie,3,0.005933
+Rotated,10000,420,16,prealloc,powersort_trie,4,0.005580
+Rotated,10000,420,16,prealloc,powersort_trie_128bit,0,0.006173
+Rotated,10000,420,16,prealloc,powersort_trie_128bit,1,0.006533
+Rotated,10000,420,16,prealloc,powersort_trie_128bit,2,0.006905
+Rotated,10000,420,16,prealloc,powersort_trie_128bit,3,0.006019
+Rotated,10000,420,16,prealloc,powersort_trie_128bit,4,0.006126
+k-Sorted,10000,420,16,prealloc,top_down,0,0.237544
+k-Sorted,10000,420,16,prealloc,top_down,1,0.239169
+k-Sorted,10000,420,16,prealloc,top_down,2,0.240812
+k-Sorted,10000,420,16,prealloc,top_down,3,0.240100
+k-Sorted,10000,420,16,prealloc,top_down,4,0.238758
+k-Sorted,10000,420,16,prealloc,powersort_trie,0,0.251746
+k-Sorted,10000,420,16,prealloc,powersort_trie,1,0.251321
+k-Sorted,10000,420,16,prealloc,powersort_trie,2,0.258553
+k-Sorted,10000,420,16,prealloc,powersort_trie,3,0.262782
+k-Sorted,10000,420,16,prealloc,powersort_trie,4,0.281180
+k-Sorted,10000,420,16,prealloc,powersort_trie_128bit,0,0.255114
+k-Sorted,10000,420,16,prealloc,powersort_trie_128bit,1,0.256969
+k-Sorted,10000,420,16,prealloc,powersort_trie_128bit,2,0.256997
+k-Sorted,10000,420,16,prealloc,powersort_trie_128bit,3,0.286692
+k-Sorted,10000,420,16,prealloc,powersort_trie_128bit,4,0.282549
+Interleaved,10000,420,16,prealloc,top_down,0,0.132195
+Interleaved,10000,420,16,prealloc,top_down,1,0.131143
+Interleaved,10000,420,16,prealloc,top_down,2,0.150894
+Interleaved,10000,420,16,prealloc,top_down,3,0.134897
+Interleaved,10000,420,16,prealloc,top_down,4,0.130939
+Interleaved,10000,420,16,prealloc,powersort_trie,0,0.107236
+Interleaved,10000,420,16,prealloc,powersort_trie,1,0.104958
+Interleaved,10000,420,16,prealloc,powersort_trie,2,0.136105
+Interleaved,10000,420,16,prealloc,powersort_trie,3,0.105216
+Interleaved,10000,420,16,prealloc,powersort_trie,4,0.107067
+Interleaved,10000,420,16,prealloc,powersort_trie_128bit,0,0.110812
+Interleaved,10000,420,16,prealloc,powersort_trie_128bit,1,0.108036
+Interleaved,10000,420,16,prealloc,powersort_trie_128bit,2,0.108202
+Interleaved,10000,420,16,prealloc,powersort_trie_128bit,3,0.109518
+Interleaved,10000,420,16,prealloc,powersort_trie_128bit,4,0.107863
+Random,100000,42,16,prealloc,top_down,0,6.358278
+Random,100000,42,16,prealloc,top_down,1,6.390737
+Random,100000,42,16,prealloc,top_down,2,6.433485
+Random,100000,42,16,prealloc,top_down,3,6.439102
+Random,100000,42,16,prealloc,top_down,4,6.463704
+Random,100000,42,16,prealloc,powersort_trie,0,6.536203
+Random,100000,42,16,prealloc,powersort_trie,1,6.542014
+Random,100000,42,16,prealloc,powersort_trie,2,6.512357
+Random,100000,42,16,prealloc,powersort_trie,3,6.663034
+Random,100000,42,16,prealloc,powersort_trie,4,6.527265
+Random,100000,42,16,prealloc,powersort_trie_128bit,0,6.531400
+Random,100000,42,16,prealloc,powersort_trie_128bit,1,6.590103
+Random,100000,42,16,prealloc,powersort_trie_128bit,2,6.577436
+Random,100000,42,16,prealloc,powersort_trie_128bit,3,6.584882
+Random,100000,42,16,prealloc,powersort_trie_128bit,4,6.544346
+Sorted,100000,42,16,prealloc,top_down,0,0.998372
+Sorted,100000,42,16,prealloc,top_down,1,1.048135
+Sorted,100000,42,16,prealloc,top_down,2,0.984589
+Sorted,100000,42,16,prealloc,top_down,3,1.002908
+Sorted,100000,42,16,prealloc,top_down,4,0.997255
+Sorted,100000,42,16,prealloc,powersort_trie,0,0.040544
+Sorted,100000,42,16,prealloc,powersort_trie,1,0.036959
+Sorted,100000,42,16,prealloc,powersort_trie,2,0.030533
+Sorted,100000,42,16,prealloc,powersort_trie,3,0.036610
+Sorted,100000,42,16,prealloc,powersort_trie,4,0.031062
+Sorted,100000,42,16,prealloc,powersort_trie_128bit,0,0.029942
+Sorted,100000,42,16,prealloc,powersort_trie_128bit,1,0.043226
+Sorted,100000,42,16,prealloc,powersort_trie_128bit,2,0.031679
+Sorted,100000,42,16,prealloc,powersort_trie_128bit,3,0.030049
+Sorted,100000,42,16,prealloc,powersort_trie_128bit,4,0.033082
+Nearly Sorted,100000,42,16,prealloc,top_down,0,1.533046
+Nearly Sorted,100000,42,16,prealloc,top_down,1,1.502719
+Nearly Sorted,100000,42,16,prealloc,top_down,2,1.514281
+Nearly Sorted,100000,42,16,prealloc,top_down,3,1.504383
+Nearly Sorted,100000,42,16,prealloc,top_down,4,1.495614
+Nearly Sorted,100000,42,16,prealloc,powersort_trie,0,0.835876
+Nearly Sorted,100000,42,16,prealloc,powersort_trie,1,0.848124
+Nearly Sorted,100000,42,16,prealloc,powersort_trie,2,0.844455
+Nearly Sorted,100000,42,16,prealloc,powersort_trie,3,0.843466
+Nearly Sorted,100000,42,16,prealloc,powersort_trie,4,0.840233
+Nearly Sorted,100000,42,16,prealloc,powersort_trie_128bit,0,0.834113
+Nearly Sorted,100000,42,16,prealloc,powersort_trie_128bit,1,0.847209
+Nearly Sorted,100000,42,16,prealloc,powersort_trie_128bit,2,0.842333
+Nearly Sorted,100000,42,16,prealloc,powersort_trie_128bit,3,0.837418
+Nearly Sorted,100000,42,16,prealloc,powersort_trie_128bit,4,0.835736
+Reversed,100000,42,16,prealloc,top_down,0,1.117515
+Reversed,100000,42,16,prealloc,top_down,1,1.094437
+Reversed,100000,42,16,prealloc,top_down,2,1.086566
+Reversed,100000,42,16,prealloc,top_down,3,1.180087
+Reversed,100000,42,16,prealloc,top_down,4,1.117717
+Reversed,100000,42,16,prealloc,powersort_trie,0,0.057742
+Reversed,100000,42,16,prealloc,powersort_trie,1,0.061516
+Reversed,100000,42,16,prealloc,powersort_trie,2,0.071862
+Reversed,100000,42,16,prealloc,powersort_trie,3,0.068450
+Reversed,100000,42,16,prealloc,powersort_trie,4,0.066892
+Reversed,100000,42,16,prealloc,powersort_trie_128bit,0,0.082042
+Reversed,100000,42,16,prealloc,powersort_trie_128bit,1,0.072951
+Reversed,100000,42,16,prealloc,powersort_trie_128bit,2,0.057786
+Reversed,100000,42,16,prealloc,powersort_trie_128bit,3,0.059486
+Reversed,100000,42,16,prealloc,powersort_trie_128bit,4,0.059830
+Few Unique,100000,42,16,prealloc,top_down,0,3.653401
+Few Unique,100000,42,16,prealloc,top_down,1,2.988285
+Few Unique,100000,42,16,prealloc,top_down,2,3.047536
+Few Unique,100000,42,16,prealloc,top_down,3,2.981329
+Few Unique,100000,42,16,prealloc,top_down,4,2.981849
+Few Unique,100000,42,16,prealloc,powersort_trie,0,3.156021
+Few Unique,100000,42,16,prealloc,powersort_trie,1,3.307109
+Few Unique,100000,42,16,prealloc,powersort_trie,2,3.146717
+Few Unique,100000,42,16,prealloc,powersort_trie,3,3.166875
+Few Unique,100000,42,16,prealloc,powersort_trie,4,3.174258
+Few Unique,100000,42,16,prealloc,powersort_trie_128bit,0,3.235472
+Few Unique,100000,42,16,prealloc,powersort_trie_128bit,1,3.282279
+Few Unique,100000,42,16,prealloc,powersort_trie_128bit,2,3.218236
+Few Unique,100000,42,16,prealloc,powersort_trie_128bit,3,3.190964
+Few Unique,100000,42,16,prealloc,powersort_trie_128bit,4,3.165003
+All Equal,100000,42,16,prealloc,top_down,0,1.011666
+All Equal,100000,42,16,prealloc,top_down,1,0.991152
+All Equal,100000,42,16,prealloc,top_down,2,1.031355
+All Equal,100000,42,16,prealloc,top_down,3,0.992251
+All Equal,100000,42,16,prealloc,top_down,4,1.029842
+All Equal,100000,42,16,prealloc,powersort_trie,0,0.038907
+All Equal,100000,42,16,prealloc,powersort_trie,1,0.030177
+All Equal,100000,42,16,prealloc,powersort_trie,2,0.029899
+All Equal,100000,42,16,prealloc,powersort_trie,3,0.030603
+All Equal,100000,42,16,prealloc,powersort_trie,4,0.039744
+All Equal,100000,42,16,prealloc,powersort_trie_128bit,0,0.029972
+All Equal,100000,42,16,prealloc,powersort_trie_128bit,1,0.030106
+All Equal,100000,42,16,prealloc,powersort_trie_128bit,2,0.030124
+All Equal,100000,42,16,prealloc,powersort_trie_128bit,3,0.030086
+All Equal,100000,42,16,prealloc,powersort_trie_128bit,4,0.042049
+Sorted + Tail,100000,42,16,prealloc,top_down,0,2.310145
+Sorted + Tail,100000,42,16,prealloc,top_down,1,1.274906
+Sorted + Tail,100000,42,16,prealloc,top_down,2,1.273556
+Sorted + Tail,100000,42,16,prealloc,top_down,3,1.274839
+Sorted + Tail,100000,42,16,prealloc,top_down,4,1.276446
+Sorted + Tail,100000,42,16,prealloc,powersort_trie,0,0.359856
+Sorted + Tail,100000,42,16,prealloc,powersort_trie,1,0.360009
+Sorted + Tail,100000,42,16,prealloc,powersort_trie,2,0.356160
+Sorted + Tail,100000,42,16,prealloc,powersort_trie,3,0.360262
+Sorted + Tail,100000,42,16,prealloc,powersort_trie,4,0.361341
+Sorted + Tail,100000,42,16,prealloc,powersort_trie_128bit,0,0.362338
+Sorted + Tail,100000,42,16,prealloc,powersort_trie_128bit,1,0.374067
+Sorted + Tail,100000,42,16,prealloc,powersort_trie_128bit,2,0.364042
+Sorted + Tail,100000,42,16,prealloc,powersort_trie_128bit,3,0.367031
+Sorted + Tail,100000,42,16,prealloc,powersort_trie_128bit,4,0.356335
+Sawtooth,100000,42,16,prealloc,top_down,0,1.185355
+Sawtooth,100000,42,16,prealloc,top_down,1,1.171552
+Sawtooth,100000,42,16,prealloc,top_down,2,1.169042
+Sawtooth,100000,42,16,prealloc,top_down,3,1.158125
+Sawtooth,100000,42,16,prealloc,top_down,4,1.152766
+Sawtooth,100000,42,16,prealloc,powersort_trie,0,0.257311
+Sawtooth,100000,42,16,prealloc,powersort_trie,1,0.249304
+Sawtooth,100000,42,16,prealloc,powersort_trie,2,0.258194
+Sawtooth,100000,42,16,prealloc,powersort_trie,3,0.249565
+Sawtooth,100000,42,16,prealloc,powersort_trie,4,0.248299
+Sawtooth,100000,42,16,prealloc,powersort_trie_128bit,0,0.254330
+Sawtooth,100000,42,16,prealloc,powersort_trie_128bit,1,0.243435
+Sawtooth,100000,42,16,prealloc,powersort_trie_128bit,2,0.254042
+Sawtooth,100000,42,16,prealloc,powersort_trie_128bit,3,0.249333
+Sawtooth,100000,42,16,prealloc,powersort_trie_128bit,4,0.249718
+Organ Pipe,100000,42,16,prealloc,top_down,0,1.088081
+Organ Pipe,100000,42,16,prealloc,top_down,1,1.262538
+Organ Pipe,100000,42,16,prealloc,top_down,2,1.088936
+Organ Pipe,100000,42,16,prealloc,top_down,3,1.067686
+Organ Pipe,100000,42,16,prealloc,top_down,4,1.076021
+Organ Pipe,100000,42,16,prealloc,powersort_trie,0,0.090300
+Organ Pipe,100000,42,16,prealloc,powersort_trie,1,0.089914
+Organ Pipe,100000,42,16,prealloc,powersort_trie,2,0.083011
+Organ Pipe,100000,42,16,prealloc,powersort_trie,3,0.088075
+Organ Pipe,100000,42,16,prealloc,powersort_trie,4,0.086954
+Organ Pipe,100000,42,16,prealloc,powersort_trie_128bit,0,0.085188
+Organ Pipe,100000,42,16,prealloc,powersort_trie_128bit,1,0.093401
+Organ Pipe,100000,42,16,prealloc,powersort_trie_128bit,2,0.109105
+Organ Pipe,100000,42,16,prealloc,powersort_trie_128bit,3,0.088336
+Organ Pipe,100000,42,16,prealloc,powersort_trie_128bit,4,0.092869
+Rotated,100000,42,16,prealloc,top_down,0,1.042774
+Rotated,100000,42,16,prealloc,top_down,1,1.045435
+Rotated,100000,42,16,prealloc,top_down,2,1.081680
+Rotated,100000,42,16,prealloc,top_down,3,1.026007
+Rotated,100000,42,16,prealloc,top_down,4,1.026740
+Rotated,100000,42,16,prealloc,powersort_trie,0,0.060151
+Rotated,100000,42,16,prealloc,powersort_trie,1,0.056918
+Rotated,100000,42,16,prealloc,powersort_trie,2,0.067197
+Rotated,100000,42,16,prealloc,powersort_trie,3,0.084122
+Rotated,100000,42,16,prealloc,powersort_trie,4,0.059773
+Rotated,100000,42,16,prealloc,powersort_trie_128bit,0,0.064239
+Rotated,100000,42,16,prealloc,powersort_trie_128bit,1,0.066329
+Rotated,100000,42,16,prealloc,powersort_trie_128bit,2,0.056526
+Rotated,100000,42,16,prealloc,powersort_trie_128bit,3,0.065940
+Rotated,100000,42,16,prealloc,powersort_trie_128bit,4,0.066909
+k-Sorted,100000,42,16,prealloc,top_down,0,2.506054
+k-Sorted,100000,42,16,prealloc,top_down,1,2.485310
+k-Sorted,100000,42,16,prealloc,top_down,2,2.462103
+k-Sorted,100000,42,16,prealloc,top_down,3,2.457767
+k-Sorted,100000,42,16,prealloc,top_down,4,2.446517
+k-Sorted,100000,42,16,prealloc,powersort_trie,0,2.597521
+k-Sorted,100000,42,16,prealloc,powersort_trie,1,2.622359
+k-Sorted,100000,42,16,prealloc,powersort_trie,2,2.605285
+k-Sorted,100000,42,16,prealloc,powersort_trie,3,2.619147
+k-Sorted,100000,42,16,prealloc,powersort_trie,4,2.613723
+k-Sorted,100000,42,16,prealloc,powersort_trie_128bit,0,2.634632
+k-Sorted,100000,42,16,prealloc,powersort_trie_128bit,1,2.670635
+k-Sorted,100000,42,16,prealloc,powersort_trie_128bit,2,2.647166
+k-Sorted,100000,42,16,prealloc,powersort_trie_128bit,3,2.656531
+k-Sorted,100000,42,16,prealloc,powersort_trie_128bit,4,2.627031
+Interleaved,100000,42,16,prealloc,top_down,0,1.485572
+Interleaved,100000,42,16,prealloc,top_down,1,1.465095
+Interleaved,100000,42,16,prealloc,top_down,2,1.456219
+Interleaved,100000,42,16,prealloc,top_down,3,1.470942
+Interleaved,100000,42,16,prealloc,top_down,4,1.462463
+Interleaved,100000,42,16,prealloc,powersort_trie,0,1.128979
+Interleaved,100000,42,16,prealloc,powersort_trie,1,1.133435
+Interleaved,100000,42,16,prealloc,powersort_trie,2,1.127608
+Interleaved,100000,42,16,prealloc,powersort_trie,3,1.134107
+Interleaved,100000,42,16,prealloc,powersort_trie,4,1.128275
+Interleaved,100000,42,16,prealloc,powersort_trie_128bit,0,1.150733
+Interleaved,100000,42,16,prealloc,powersort_trie_128bit,1,1.156052
+Interleaved,100000,42,16,prealloc,powersort_trie_128bit,2,1.147905
+Interleaved,100000,42,16,prealloc,powersort_trie_128bit,3,1.146633
+Interleaved,100000,42,16,prealloc,powersort_trie_128bit,4,1.145380
+Random,500000,9,16,prealloc,top_down,0,36.020449
+Random,500000,9,16,prealloc,top_down,1,46.194577
+Random,500000,9,16,prealloc,top_down,2,46.191381
+Random,500000,9,16,prealloc,top_down,3,46.159965
+Random,500000,9,16,prealloc,top_down,4,36.222371
+Random,500000,9,16,prealloc,powersort_trie,0,38.423832
+Random,500000,9,16,prealloc,powersort_trie,1,47.248948
+Random,500000,9,16,prealloc,powersort_trie,2,47.169432
+Random,500000,9,16,prealloc,powersort_trie,3,47.228935
+Random,500000,9,16,prealloc,powersort_trie,4,37.327917
+Random,500000,9,16,prealloc,powersort_trie_128bit,0,40.386481
+Random,500000,9,16,prealloc,powersort_trie_128bit,1,47.446962
+Random,500000,9,16,prealloc,powersort_trie_128bit,2,47.451247
+Random,500000,9,16,prealloc,powersort_trie_128bit,3,37.599625
+Random,500000,9,16,prealloc,powersort_trie_128bit,4,37.512918
+Sorted,500000,9,16,prealloc,top_down,0,5.150749
+Sorted,500000,9,16,prealloc,top_down,1,5.176300
+Sorted,500000,9,16,prealloc,top_down,2,5.012574
+Sorted,500000,9,16,prealloc,top_down,3,5.008872
+Sorted,500000,9,16,prealloc,top_down,4,5.129031
+Sorted,500000,9,16,prealloc,powersort_trie,0,0.160609
+Sorted,500000,9,16,prealloc,powersort_trie,1,0.180296
+Sorted,500000,9,16,prealloc,powersort_trie,2,0.155166
+Sorted,500000,9,16,prealloc,powersort_trie,3,0.161742
+Sorted,500000,9,16,prealloc,powersort_trie,4,0.174144
+Sorted,500000,9,16,prealloc,powersort_trie_128bit,0,0.184545
+Sorted,500000,9,16,prealloc,powersort_trie_128bit,1,0.149889
+Sorted,500000,9,16,prealloc,powersort_trie_128bit,2,0.150947
+Sorted,500000,9,16,prealloc,powersort_trie_128bit,3,0.150114
+Sorted,500000,9,16,prealloc,powersort_trie_128bit,4,0.150316
+Nearly Sorted,500000,9,16,prealloc,top_down,0,8.037988
+Nearly Sorted,500000,9,16,prealloc,top_down,1,8.136657
+Nearly Sorted,500000,9,16,prealloc,top_down,2,8.330082
+Nearly Sorted,500000,9,16,prealloc,top_down,3,8.156942
+Nearly Sorted,500000,9,16,prealloc,top_down,4,8.199080
+Nearly Sorted,500000,9,16,prealloc,powersort_trie,0,4.887905
+Nearly Sorted,500000,9,16,prealloc,powersort_trie,1,4.931944
+Nearly Sorted,500000,9,16,prealloc,powersort_trie,2,4.992740
+Nearly Sorted,500000,9,16,prealloc,powersort_trie,3,5.717747
+Nearly Sorted,500000,9,16,prealloc,powersort_trie,4,4.917724
+Nearly Sorted,500000,9,16,prealloc,powersort_trie_128bit,0,4.864395
+Nearly Sorted,500000,9,16,prealloc,powersort_trie_128bit,1,4.901724
+Nearly Sorted,500000,9,16,prealloc,powersort_trie_128bit,2,4.957836
+Nearly Sorted,500000,9,16,prealloc,powersort_trie_128bit,3,4.914535
+Nearly Sorted,500000,9,16,prealloc,powersort_trie_128bit,4,4.938936
+Reversed,500000,9,16,prealloc,top_down,0,5.934416
+Reversed,500000,9,16,prealloc,top_down,1,5.832748
+Reversed,500000,9,16,prealloc,top_down,2,5.787707
+Reversed,500000,9,16,prealloc,top_down,3,6.759660
+Reversed,500000,9,16,prealloc,top_down,4,6.610088
+Reversed,500000,9,16,prealloc,powersort_trie,0,0.338673
+Reversed,500000,9,16,prealloc,powersort_trie,1,0.323092
+Reversed,500000,9,16,prealloc,powersort_trie,2,0.333679
+Reversed,500000,9,16,prealloc,powersort_trie,3,0.453167
+Reversed,500000,9,16,prealloc,powersort_trie,4,0.407932
+Reversed,500000,9,16,prealloc,powersort_trie_128bit,0,0.367047
+Reversed,500000,9,16,prealloc,powersort_trie_128bit,1,0.369227
+Reversed,500000,9,16,prealloc,powersort_trie_128bit,2,0.340772
+Reversed,500000,9,16,prealloc,powersort_trie_128bit,3,0.424168
+Reversed,500000,9,16,prealloc,powersort_trie_128bit,4,0.745232
+Few Unique,500000,9,16,prealloc,top_down,0,15.523898
+Few Unique,500000,9,16,prealloc,top_down,1,15.503337
+Few Unique,500000,9,16,prealloc,top_down,2,15.629774
+Few Unique,500000,9,16,prealloc,top_down,3,15.494786
+Few Unique,500000,9,16,prealloc,top_down,4,15.448980
+Few Unique,500000,9,16,prealloc,powersort_trie,0,16.350154
+Few Unique,500000,9,16,prealloc,powersort_trie,1,16.409544
+Few Unique,500000,9,16,prealloc,powersort_trie,2,16.224987
+Few Unique,500000,9,16,prealloc,powersort_trie,3,16.419732
+Few Unique,500000,9,16,prealloc,powersort_trie,4,16.136964
+Few Unique,500000,9,16,prealloc,powersort_trie_128bit,0,16.667171
+Few Unique,500000,9,16,prealloc,powersort_trie_128bit,1,16.502942
+Few Unique,500000,9,16,prealloc,powersort_trie_128bit,2,16.587140
+Few Unique,500000,9,16,prealloc,powersort_trie_128bit,3,16.302423
+Few Unique,500000,9,16,prealloc,powersort_trie_128bit,4,16.298221
+All Equal,500000,9,16,prealloc,top_down,0,5.157933
+All Equal,500000,9,16,prealloc,top_down,1,5.186077
+All Equal,500000,9,16,prealloc,top_down,2,4.947582
+All Equal,500000,9,16,prealloc,top_down,3,4.991203
+All Equal,500000,9,16,prealloc,top_down,4,4.965060
+All Equal,500000,9,16,prealloc,powersort_trie,0,0.191808
+All Equal,500000,9,16,prealloc,powersort_trie,1,0.224789
+All Equal,500000,9,16,prealloc,powersort_trie,2,0.150038
+All Equal,500000,9,16,prealloc,powersort_trie,3,0.152636
+All Equal,500000,9,16,prealloc,powersort_trie,4,0.150783
+All Equal,500000,9,16,prealloc,powersort_trie_128bit,0,0.152169
+All Equal,500000,9,16,prealloc,powersort_trie_128bit,1,0.152562
+All Equal,500000,9,16,prealloc,powersort_trie_128bit,2,0.165005
+All Equal,500000,9,16,prealloc,powersort_trie_128bit,3,0.150895
+All Equal,500000,9,16,prealloc,powersort_trie_128bit,4,0.196172
+Sorted + Tail,500000,9,16,prealloc,top_down,0,6.546894
+Sorted + Tail,500000,9,16,prealloc,top_down,1,6.567842
+Sorted + Tail,500000,9,16,prealloc,top_down,2,6.583711
+Sorted + Tail,500000,9,16,prealloc,top_down,3,6.477270
+Sorted + Tail,500000,9,16,prealloc,top_down,4,6.579078
+Sorted + Tail,500000,9,16,prealloc,powersort_trie,0,2.026742
+Sorted + Tail,500000,9,16,prealloc,powersort_trie,1,1.994621
+Sorted + Tail,500000,9,16,prealloc,powersort_trie,2,1.984561
+Sorted + Tail,500000,9,16,prealloc,powersort_trie,3,2.003439
+Sorted + Tail,500000,9,16,prealloc,powersort_trie,4,2.015058
+Sorted + Tail,500000,9,16,prealloc,powersort_trie_128bit,0,2.004771
+Sorted + Tail,500000,9,16,prealloc,powersort_trie_128bit,1,2.003881
+Sorted + Tail,500000,9,16,prealloc,powersort_trie_128bit,2,2.011193
+Sorted + Tail,500000,9,16,prealloc,powersort_trie_128bit,3,1.988010
+Sorted + Tail,500000,9,16,prealloc,powersort_trie_128bit,4,2.020596
+Sawtooth,500000,9,16,prealloc,top_down,0,5.980110
+Sawtooth,500000,9,16,prealloc,top_down,1,5.799344
+Sawtooth,500000,9,16,prealloc,top_down,2,5.889537
+Sawtooth,500000,9,16,prealloc,top_down,3,5.951031
+Sawtooth,500000,9,16,prealloc,top_down,4,5.885316
+Sawtooth,500000,9,16,prealloc,powersort_trie,0,1.361861
+Sawtooth,500000,9,16,prealloc,powersort_trie,1,1.309066
+Sawtooth,500000,9,16,prealloc,powersort_trie,2,1.404833
+Sawtooth,500000,9,16,prealloc,powersort_trie,3,1.335129
+Sawtooth,500000,9,16,prealloc,powersort_trie,4,1.349573
+Sawtooth,500000,9,16,prealloc,powersort_trie_128bit,0,1.321326
+Sawtooth,500000,9,16,prealloc,powersort_trie_128bit,1,1.334015
+Sawtooth,500000,9,16,prealloc,powersort_trie_128bit,2,1.259132
+Sawtooth,500000,9,16,prealloc,powersort_trie_128bit,3,1.356318
+Sawtooth,500000,9,16,prealloc,powersort_trie_128bit,4,1.365956
+Organ Pipe,500000,9,16,prealloc,top_down,0,5.559264
+Organ Pipe,500000,9,16,prealloc,top_down,1,5.561197
+Organ Pipe,500000,9,16,prealloc,top_down,2,5.496416
+Organ Pipe,500000,9,16,prealloc,top_down,3,5.474066
+Organ Pipe,500000,9,16,prealloc,top_down,4,5.524549
+Organ Pipe,500000,9,16,prealloc,powersort_trie,0,0.444430
+Organ Pipe,500000,9,16,prealloc,powersort_trie,1,0.434242
+Organ Pipe,500000,9,16,prealloc,powersort_trie,2,0.535455
+Organ Pipe,500000,9,16,prealloc,powersort_trie,3,0.470992
+Organ Pipe,500000,9,16,prealloc,powersort_trie,4,0.538507
+Organ Pipe,500000,9,16,prealloc,powersort_trie_128bit,0,0.500582
+Organ Pipe,500000,9,16,prealloc,powersort_trie_128bit,1,0.532917
+Organ Pipe,500000,9,16,prealloc,powersort_trie_128bit,2,0.565499
+Organ Pipe,500000,9,16,prealloc,powersort_trie_128bit,3,0.441672
+Organ Pipe,500000,9,16,prealloc,powersort_trie_128bit,4,0.471275
+Rotated,500000,9,16,prealloc,top_down,0,5.153267
+Rotated,500000,9,16,prealloc,top_down,1,5.201257
+Rotated,500000,9,16,prealloc,top_down,2,5.266004
+Rotated,500000,9,16,prealloc,top_down,3,5.368076
+Rotated,500000,9,16,prealloc,top_down,4,5.206962
+Rotated,500000,9,16,prealloc,powersort_trie,0,0.307882
+Rotated,500000,9,16,prealloc,powersort_trie,1,0.307595
+Rotated,500000,9,16,prealloc,powersort_trie,2,0.311299
+Rotated,500000,9,16,prealloc,powersort_trie,3,0.465903
+Rotated,500000,9,16,prealloc,powersort_trie,4,0.411414
+Rotated,500000,9,16,prealloc,powersort_trie_128bit,0,0.397799
+Rotated,500000,9,16,prealloc,powersort_trie_128bit,1,0.353410
+Rotated,500000,9,16,prealloc,powersort_trie_128bit,2,0.311883
+Rotated,500000,9,16,prealloc,powersort_trie_128bit,3,0.306702
+Rotated,500000,9,16,prealloc,powersort_trie_128bit,4,0.306475
+k-Sorted,500000,9,16,prealloc,top_down,0,12.660100
+k-Sorted,500000,9,16,prealloc,top_down,1,12.849975
+k-Sorted,500000,9,16,prealloc,top_down,2,12.860589
+k-Sorted,500000,9,16,prealloc,top_down,3,12.811658
+k-Sorted,500000,9,16,prealloc,top_down,4,12.716229
+k-Sorted,500000,9,16,prealloc,powersort_trie,0,13.498614
+k-Sorted,500000,9,16,prealloc,powersort_trie,1,13.637818
+k-Sorted,500000,9,16,prealloc,powersort_trie,2,13.623702
+k-Sorted,500000,9,16,prealloc,powersort_trie,3,13.546228
+k-Sorted,500000,9,16,prealloc,powersort_trie,4,13.932236
+k-Sorted,500000,9,16,prealloc,powersort_trie_128bit,0,13.708980
+k-Sorted,500000,9,16,prealloc,powersort_trie_128bit,1,13.692331
+k-Sorted,500000,9,16,prealloc,powersort_trie_128bit,2,13.763425
+k-Sorted,500000,9,16,prealloc,powersort_trie_128bit,3,13.640159
+k-Sorted,500000,9,16,prealloc,powersort_trie_128bit,4,13.714323
+Interleaved,500000,9,16,prealloc,top_down,0,8.117296
+Interleaved,500000,9,16,prealloc,top_down,1,8.057185
+Interleaved,500000,9,16,prealloc,top_down,2,8.135484
+Interleaved,500000,9,16,prealloc,top_down,3,8.086724
+Interleaved,500000,9,16,prealloc,top_down,4,8.107693
+Interleaved,500000,9,16,prealloc,powersort_trie,0,7.104840
+Interleaved,500000,9,16,prealloc,powersort_trie,1,7.212910
+Interleaved,500000,9,16,prealloc,powersort_trie,2,7.193812
+Interleaved,500000,9,16,prealloc,powersort_trie,3,7.134593
+Interleaved,500000,9,16,prealloc,powersort_trie,4,7.182672
+Interleaved,500000,9,16,prealloc,powersort_trie_128bit,0,7.173429
+Interleaved,500000,9,16,prealloc,powersort_trie_128bit,1,7.375924
+Interleaved,500000,9,16,prealloc,powersort_trie_128bit,2,7.388862
+Interleaved,500000,9,16,prealloc,powersort_trie_128bit,3,7.364890
+Interleaved,500000,9,16,prealloc,powersort_trie_128bit,4,7.327563
+Random,1000000,5,16,prealloc,top_down,0,76.004492
+Random,1000000,5,16,prealloc,top_down,1,78.862884
+Random,1000000,5,16,prealloc,top_down,2,76.084030
+Random,1000000,5,16,prealloc,top_down,3,75.452304
+Random,1000000,5,16,prealloc,top_down,4,75.499656
+Random,1000000,5,16,prealloc,powersort_trie,0,78.542772
+Random,1000000,5,16,prealloc,powersort_trie,1,78.269060
+Random,1000000,5,16,prealloc,powersort_trie,2,77.965141
+Random,1000000,5,16,prealloc,powersort_trie,3,77.526483
+Random,1000000,5,16,prealloc,powersort_trie,4,81.427007
+Random,1000000,5,16,prealloc,powersort_trie_128bit,0,78.758043
+Random,1000000,5,16,prealloc,powersort_trie_128bit,1,79.191011
+Random,1000000,5,16,prealloc,powersort_trie_128bit,2,78.435148
+Random,1000000,5,16,prealloc,powersort_trie_128bit,3,78.002327
+Random,1000000,5,16,prealloc,powersort_trie_128bit,4,79.220327
+Sorted,1000000,5,16,prealloc,top_down,0,10.407028
+Sorted,1000000,5,16,prealloc,top_down,1,10.464238
+Sorted,1000000,5,16,prealloc,top_down,2,10.153193
+Sorted,1000000,5,16,prealloc,top_down,3,10.393767
+Sorted,1000000,5,16,prealloc,top_down,4,10.341461
+Sorted,1000000,5,16,prealloc,powersort_trie,0,0.343341
+Sorted,1000000,5,16,prealloc,powersort_trie,1,0.379459
+Sorted,1000000,5,16,prealloc,powersort_trie,2,0.300696
+Sorted,1000000,5,16,prealloc,powersort_trie,3,0.300535
+Sorted,1000000,5,16,prealloc,powersort_trie,4,0.300400
+Sorted,1000000,5,16,prealloc,powersort_trie_128bit,0,0.300587
+Sorted,1000000,5,16,prealloc,powersort_trie_128bit,1,0.299531
+Sorted,1000000,5,16,prealloc,powersort_trie_128bit,2,0.300210
+Sorted,1000000,5,16,prealloc,powersort_trie_128bit,3,0.352354
+Sorted,1000000,5,16,prealloc,powersort_trie_128bit,4,0.343287
+Nearly Sorted,1000000,5,16,prealloc,top_down,0,16.995571
+Nearly Sorted,1000000,5,16,prealloc,top_down,1,16.473803
+Nearly Sorted,1000000,5,16,prealloc,top_down,2,16.807989
+Nearly Sorted,1000000,5,16,prealloc,top_down,3,17.099752
+Nearly Sorted,1000000,5,16,prealloc,top_down,4,16.976855
+Nearly Sorted,1000000,5,16,prealloc,powersort_trie,0,10.605299
+Nearly Sorted,1000000,5,16,prealloc,powersort_trie,1,10.355859
+Nearly Sorted,1000000,5,16,prealloc,powersort_trie,2,10.865685
+Nearly Sorted,1000000,5,16,prealloc,powersort_trie,3,10.519737
+Nearly Sorted,1000000,5,16,prealloc,powersort_trie,4,10.664862
+Nearly Sorted,1000000,5,16,prealloc,powersort_trie_128bit,0,10.334471
+Nearly Sorted,1000000,5,16,prealloc,powersort_trie_128bit,1,10.381484
+Nearly Sorted,1000000,5,16,prealloc,powersort_trie_128bit,2,10.389763
+Nearly Sorted,1000000,5,16,prealloc,powersort_trie_128bit,3,10.536683
+Nearly Sorted,1000000,5,16,prealloc,powersort_trie_128bit,4,10.544633
+Reversed,1000000,5,16,prealloc,top_down,0,12.346988
+Reversed,1000000,5,16,prealloc,top_down,1,11.843477
+Reversed,1000000,5,16,prealloc,top_down,2,11.764962
+Reversed,1000000,5,16,prealloc,top_down,3,11.769817
+Reversed,1000000,5,16,prealloc,top_down,4,11.783370
+Reversed,1000000,5,16,prealloc,powersort_trie,0,0.922523
+Reversed,1000000,5,16,prealloc,powersort_trie,1,0.740725
+Reversed,1000000,5,16,prealloc,powersort_trie,2,0.595797
+Reversed,1000000,5,16,prealloc,powersort_trie,3,0.732602
+Reversed,1000000,5,16,prealloc,powersort_trie,4,0.628608
+Reversed,1000000,5,16,prealloc,powersort_trie_128bit,0,0.597579
+Reversed,1000000,5,16,prealloc,powersort_trie_128bit,1,0.605068
+Reversed,1000000,5,16,prealloc,powersort_trie_128bit,2,0.605684
+Reversed,1000000,5,16,prealloc,powersort_trie_128bit,3,0.600821
+Reversed,1000000,5,16,prealloc,powersort_trie_128bit,4,0.684062
+Few Unique,1000000,5,16,prealloc,top_down,0,31.656079
+Few Unique,1000000,5,16,prealloc,top_down,1,31.751738
+Few Unique,1000000,5,16,prealloc,top_down,2,32.496061
+Few Unique,1000000,5,16,prealloc,top_down,3,31.520119
+Few Unique,1000000,5,16,prealloc,top_down,4,31.503095
+Few Unique,1000000,5,16,prealloc,powersort_trie,0,32.836565
+Few Unique,1000000,5,16,prealloc,powersort_trie,1,33.893436
+Few Unique,1000000,5,16,prealloc,powersort_trie,2,33.574837
+Few Unique,1000000,5,16,prealloc,powersort_trie,3,32.735403
+Few Unique,1000000,5,16,prealloc,powersort_trie,4,32.713267
+Few Unique,1000000,5,16,prealloc,powersort_trie_128bit,0,34.451530
+Few Unique,1000000,5,16,prealloc,powersort_trie_128bit,1,33.417362
+Few Unique,1000000,5,16,prealloc,powersort_trie_128bit,2,33.425093
+Few Unique,1000000,5,16,prealloc,powersort_trie_128bit,3,33.222722
+Few Unique,1000000,5,16,prealloc,powersort_trie_128bit,4,33.232303
+All Equal,1000000,5,16,prealloc,top_down,0,10.238563
+All Equal,1000000,5,16,prealloc,top_down,1,10.185030
+All Equal,1000000,5,16,prealloc,top_down,2,10.173910
+All Equal,1000000,5,16,prealloc,top_down,3,10.174196
+All Equal,1000000,5,16,prealloc,top_down,4,10.239408
+All Equal,1000000,5,16,prealloc,powersort_trie,0,0.365673
+All Equal,1000000,5,16,prealloc,powersort_trie,1,0.335542
+All Equal,1000000,5,16,prealloc,powersort_trie,2,0.350530
+All Equal,1000000,5,16,prealloc,powersort_trie,3,0.347630
+All Equal,1000000,5,16,prealloc,powersort_trie,4,0.355967
+All Equal,1000000,5,16,prealloc,powersort_trie_128bit,0,0.300656
+All Equal,1000000,5,16,prealloc,powersort_trie_128bit,1,0.342132
+All Equal,1000000,5,16,prealloc,powersort_trie_128bit,2,0.309876
+All Equal,1000000,5,16,prealloc,powersort_trie_128bit,3,0.301602
+All Equal,1000000,5,16,prealloc,powersort_trie_128bit,4,0.300760
+Sorted + Tail,1000000,5,16,prealloc,top_down,0,13.440864
+Sorted + Tail,1000000,5,16,prealloc,top_down,1,13.397220
+Sorted + Tail,1000000,5,16,prealloc,top_down,2,13.622828
+Sorted + Tail,1000000,5,16,prealloc,top_down,3,13.610193
+Sorted + Tail,1000000,5,16,prealloc,top_down,4,14.009308
+Sorted + Tail,1000000,5,16,prealloc,powersort_trie,0,4.199044
+Sorted + Tail,1000000,5,16,prealloc,powersort_trie,1,4.224449
+Sorted + Tail,1000000,5,16,prealloc,powersort_trie,2,4.221820
+Sorted + Tail,1000000,5,16,prealloc,powersort_trie,3,4.305080
+Sorted + Tail,1000000,5,16,prealloc,powersort_trie,4,4.467039
+Sorted + Tail,1000000,5,16,prealloc,powersort_trie_128bit,0,4.161756
+Sorted + Tail,1000000,5,16,prealloc,powersort_trie_128bit,1,4.299809
+Sorted + Tail,1000000,5,16,prealloc,powersort_trie_128bit,2,4.208404
+Sorted + Tail,1000000,5,16,prealloc,powersort_trie_128bit,3,4.301149
+Sorted + Tail,1000000,5,16,prealloc,powersort_trie_128bit,4,4.319060
+Sawtooth,1000000,5,16,prealloc,top_down,0,11.818953
+Sawtooth,1000000,5,16,prealloc,top_down,1,11.866924
+Sawtooth,1000000,5,16,prealloc,top_down,2,11.783810
+Sawtooth,1000000,5,16,prealloc,top_down,3,13.663754
+Sawtooth,1000000,5,16,prealloc,top_down,4,12.667639
+Sawtooth,1000000,5,16,prealloc,powersort_trie,0,2.768267
+Sawtooth,1000000,5,16,prealloc,powersort_trie,1,2.730312
+Sawtooth,1000000,5,16,prealloc,powersort_trie,2,2.666110
+Sawtooth,1000000,5,16,prealloc,powersort_trie,3,4.704299
+Sawtooth,1000000,5,16,prealloc,powersort_trie,4,3.597940
+Sawtooth,1000000,5,16,prealloc,powersort_trie_128bit,0,2.674578
+Sawtooth,1000000,5,16,prealloc,powersort_trie_128bit,1,2.779252
+Sawtooth,1000000,5,16,prealloc,powersort_trie_128bit,2,2.602120
+Sawtooth,1000000,5,16,prealloc,powersort_trie_128bit,3,4.462614
+Sawtooth,1000000,5,16,prealloc,powersort_trie_128bit,4,3.143488
+Organ Pipe,1000000,5,16,prealloc,top_down,0,12.389235
+Organ Pipe,1000000,5,16,prealloc,top_down,1,12.445792
+Organ Pipe,1000000,5,16,prealloc,top_down,2,11.557963
+Organ Pipe,1000000,5,16,prealloc,top_down,3,11.263745
+Organ Pipe,1000000,5,16,prealloc,top_down,4,11.285902
+Organ Pipe,1000000,5,16,prealloc,powersort_trie,0,1.437086
+Organ Pipe,1000000,5,16,prealloc,powersort_trie,1,1.120202
+Organ Pipe,1000000,5,16,prealloc,powersort_trie,2,1.080407
+Organ Pipe,1000000,5,16,prealloc,powersort_trie,3,0.997549
+Organ Pipe,1000000,5,16,prealloc,powersort_trie,4,1.007542
+Organ Pipe,1000000,5,16,prealloc,powersort_trie_128bit,0,1.402754
+Organ Pipe,1000000,5,16,prealloc,powersort_trie_128bit,1,1.364119
+Organ Pipe,1000000,5,16,prealloc,powersort_trie_128bit,2,1.168863
+Organ Pipe,1000000,5,16,prealloc,powersort_trie_128bit,3,0.919707
+Organ Pipe,1000000,5,16,prealloc,powersort_trie_128bit,4,0.985767
+Rotated,1000000,5,16,prealloc,top_down,0,10.554462
+Rotated,1000000,5,16,prealloc,top_down,1,10.320961
+Rotated,1000000,5,16,prealloc,top_down,2,10.508601
+Rotated,1000000,5,16,prealloc,top_down,3,10.474653
+Rotated,1000000,5,16,prealloc,top_down,4,10.317024
+Rotated,1000000,5,16,prealloc,powersort_trie,0,0.733873
+Rotated,1000000,5,16,prealloc,powersort_trie,1,0.767832
+Rotated,1000000,5,16,prealloc,powersort_trie,2,0.676747
+Rotated,1000000,5,16,prealloc,powersort_trie,3,0.751279
+Rotated,1000000,5,16,prealloc,powersort_trie,4,0.756474
+Rotated,1000000,5,16,prealloc,powersort_trie_128bit,0,0.659239
+Rotated,1000000,5,16,prealloc,powersort_trie_128bit,1,0.654491
+Rotated,1000000,5,16,prealloc,powersort_trie_128bit,2,0.646825
+Rotated,1000000,5,16,prealloc,powersort_trie_128bit,3,0.652234
+Rotated,1000000,5,16,prealloc,powersort_trie_128bit,4,0.649130
+k-Sorted,1000000,5,16,prealloc,top_down,0,26.533170
+k-Sorted,1000000,5,16,prealloc,top_down,1,26.079540
+k-Sorted,1000000,5,16,prealloc,top_down,2,26.738891
+k-Sorted,1000000,5,16,prealloc,top_down,3,27.284156
+k-Sorted,1000000,5,16,prealloc,top_down,4,25.801022
+k-Sorted,1000000,5,16,prealloc,powersort_trie,0,29.324172
+k-Sorted,1000000,5,16,prealloc,powersort_trie,1,27.732808
+k-Sorted,1000000,5,16,prealloc,powersort_trie,2,29.423882
+k-Sorted,1000000,5,16,prealloc,powersort_trie,3,27.515082
+k-Sorted,1000000,5,16,prealloc,powersort_trie,4,26.925460
+k-Sorted,1000000,5,16,prealloc,powersort_trie_128bit,0,27.613646
+k-Sorted,1000000,5,16,prealloc,powersort_trie_128bit,1,28.740445
+k-Sorted,1000000,5,16,prealloc,powersort_trie_128bit,2,28.676891
+k-Sorted,1000000,5,16,prealloc,powersort_trie_128bit,3,27.329697
+k-Sorted,1000000,5,16,prealloc,powersort_trie_128bit,4,27.832136
+Interleaved,1000000,5,16,prealloc,top_down,0,17.188223
+Interleaved,1000000,5,16,prealloc,top_down,1,17.517011
+Interleaved,1000000,5,16,prealloc,top_down,2,17.764961
+Interleaved,1000000,5,16,prealloc,top_down,3,16.927651
+Interleaved,1000000,5,16,prealloc,top_down,4,17.083753
+Interleaved,1000000,5,16,prealloc,powersort_trie,0,14.985626
+Interleaved,1000000,5,16,prealloc,powersort_trie,1,15.032518
+Interleaved,1000000,5,16,prealloc,powersort_trie,2,15.568704
+Interleaved,1000000,5,16,prealloc,powersort_trie,3,14.739520
+Interleaved,1000000,5,16,prealloc,powersort_trie,4,14.860151
+Interleaved,1000000,5,16,prealloc,powersort_trie_128bit,0,15.249761
+Interleaved,1000000,5,16,prealloc,powersort_trie_128bit,1,16.040819
+Interleaved,1000000,5,16,prealloc,powersort_trie_128bit,2,15.516699
+Interleaved,1000000,5,16,prealloc,powersort_trie_128bit,3,15.110533
+Interleaved,1000000,5,16,prealloc,powersort_trie_128bit,4,15.259605
+Random,2000000,3,16,prealloc,top_down,0,160.249253
+Random,2000000,3,16,prealloc,top_down,1,159.908315
+Random,2000000,3,16,prealloc,top_down,2,159.695687
+Random,2000000,3,16,prealloc,top_down,3,159.950215
+Random,2000000,3,16,prealloc,top_down,4,160.816499
+Random,2000000,3,16,prealloc,powersort_trie,0,166.668423
+Random,2000000,3,16,prealloc,powersort_trie,1,163.386801
+Random,2000000,3,16,prealloc,powersort_trie,2,169.047781
+Random,2000000,3,16,prealloc,powersort_trie,3,163.727444
+Random,2000000,3,16,prealloc,powersort_trie,4,164.269494
+Random,2000000,3,16,prealloc,powersort_trie_128bit,0,164.065761
+Random,2000000,3,16,prealloc,powersort_trie_128bit,1,163.580229
+Random,2000000,3,16,prealloc,powersort_trie_128bit,2,165.634396
+Random,2000000,3,16,prealloc,powersort_trie_128bit,3,167.616462
+Random,2000000,3,16,prealloc,powersort_trie_128bit,4,163.403686
+Sorted,2000000,3,16,prealloc,top_down,0,25.831583
+Sorted,2000000,3,16,prealloc,top_down,1,23.481253
+Sorted,2000000,3,16,prealloc,top_down,2,22.321229
+Sorted,2000000,3,16,prealloc,top_down,3,22.320313
+Sorted,2000000,3,16,prealloc,top_down,4,22.391165
+Sorted,2000000,3,16,prealloc,powersort_trie,0,0.937554
+Sorted,2000000,3,16,prealloc,powersort_trie,1,1.274182
+Sorted,2000000,3,16,prealloc,powersort_trie,2,0.599652
+Sorted,2000000,3,16,prealloc,powersort_trie,3,0.603836
+Sorted,2000000,3,16,prealloc,powersort_trie,4,0.614499
+Sorted,2000000,3,16,prealloc,powersort_trie_128bit,0,0.655839
+Sorted,2000000,3,16,prealloc,powersort_trie_128bit,1,0.980127
+Sorted,2000000,3,16,prealloc,powersort_trie_128bit,2,0.601700
+Sorted,2000000,3,16,prealloc,powersort_trie_128bit,3,0.818566
+Sorted,2000000,3,16,prealloc,powersort_trie_128bit,4,0.658561
+Nearly Sorted,2000000,3,16,prealloc,top_down,0,37.739988
+Nearly Sorted,2000000,3,16,prealloc,top_down,1,39.631101
+Nearly Sorted,2000000,3,16,prealloc,top_down,2,38.632193
+Nearly Sorted,2000000,3,16,prealloc,top_down,3,36.705891
+Nearly Sorted,2000000,3,16,prealloc,top_down,4,37.539876
+Nearly Sorted,2000000,3,16,prealloc,powersort_trie,0,23.466424
+Nearly Sorted,2000000,3,16,prealloc,powersort_trie,1,22.287847
+Nearly Sorted,2000000,3,16,prealloc,powersort_trie,2,23.557884
+Nearly Sorted,2000000,3,16,prealloc,powersort_trie,3,24.386450
+Nearly Sorted,2000000,3,16,prealloc,powersort_trie,4,22.656485
+Nearly Sorted,2000000,3,16,prealloc,powersort_trie_128bit,0,22.499771
+Nearly Sorted,2000000,3,16,prealloc,powersort_trie_128bit,1,23.645711
+Nearly Sorted,2000000,3,16,prealloc,powersort_trie_128bit,2,23.175895
+Nearly Sorted,2000000,3,16,prealloc,powersort_trie_128bit,3,23.808822
+Nearly Sorted,2000000,3,16,prealloc,powersort_trie_128bit,4,22.889838
+Reversed,2000000,3,16,prealloc,top_down,0,29.515595
+Reversed,2000000,3,16,prealloc,top_down,1,25.699593
+Reversed,2000000,3,16,prealloc,top_down,2,26.433342
+Reversed,2000000,3,16,prealloc,top_down,3,27.113175
+Reversed,2000000,3,16,prealloc,top_down,4,25.915144
+Reversed,2000000,3,16,prealloc,powersort_trie,0,1.217623
+Reversed,2000000,3,16,prealloc,powersort_trie,1,1.582298
+Reversed,2000000,3,16,prealloc,powersort_trie,2,1.205979
+Reversed,2000000,3,16,prealloc,powersort_trie,3,1.271775
+Reversed,2000000,3,16,prealloc,powersort_trie,4,1.817138
+Reversed,2000000,3,16,prealloc,powersort_trie_128bit,0,1.564674
+Reversed,2000000,3,16,prealloc,powersort_trie_128bit,1,1.205116
+Reversed,2000000,3,16,prealloc,powersort_trie_128bit,2,1.203508
+Reversed,2000000,3,16,prealloc,powersort_trie_128bit,3,1.621752
+Reversed,2000000,3,16,prealloc,powersort_trie_128bit,4,1.975600
+Few Unique,2000000,3,16,prealloc,top_down,0,64.770481
+Few Unique,2000000,3,16,prealloc,top_down,1,65.426216
+Few Unique,2000000,3,16,prealloc,top_down,2,66.719016
+Few Unique,2000000,3,16,prealloc,top_down,3,64.018369
+Few Unique,2000000,3,16,prealloc,top_down,4,68.536397
+Few Unique,2000000,3,16,prealloc,powersort_trie,0,69.586974
+Few Unique,2000000,3,16,prealloc,powersort_trie,1,67.761636
+Few Unique,2000000,3,16,prealloc,powersort_trie,2,68.325041
+Few Unique,2000000,3,16,prealloc,powersort_trie,3,67.632813
+Few Unique,2000000,3,16,prealloc,powersort_trie,4,69.335844
+Few Unique,2000000,3,16,prealloc,powersort_trie_128bit,0,77.354890
+Few Unique,2000000,3,16,prealloc,powersort_trie_128bit,1,67.798699
+Few Unique,2000000,3,16,prealloc,powersort_trie_128bit,2,69.069693
+Few Unique,2000000,3,16,prealloc,powersort_trie_128bit,3,70.648522
+Few Unique,2000000,3,16,prealloc,powersort_trie_128bit,4,68.261577
+All Equal,2000000,3,16,prealloc,top_down,0,23.646823
+All Equal,2000000,3,16,prealloc,top_down,1,22.365915
+All Equal,2000000,3,16,prealloc,top_down,2,23.407986
+All Equal,2000000,3,16,prealloc,top_down,3,21.759687
+All Equal,2000000,3,16,prealloc,top_down,4,22.807691
+All Equal,2000000,3,16,prealloc,powersort_trie,0,0.640737
+All Equal,2000000,3,16,prealloc,powersort_trie,1,0.605762
+All Equal,2000000,3,16,prealloc,powersort_trie,2,0.665620
+All Equal,2000000,3,16,prealloc,powersort_trie,3,0.664996
+All Equal,2000000,3,16,prealloc,powersort_trie,4,0.725590
+All Equal,2000000,3,16,prealloc,powersort_trie_128bit,0,0.791405
+All Equal,2000000,3,16,prealloc,powersort_trie_128bit,1,0.696612
+All Equal,2000000,3,16,prealloc,powersort_trie_128bit,2,0.707630
+All Equal,2000000,3,16,prealloc,powersort_trie_128bit,3,0.599705
+All Equal,2000000,3,16,prealloc,powersort_trie_128bit,4,0.600703
+Sorted + Tail,2000000,3,16,prealloc,top_down,0,31.181608
+Sorted + Tail,2000000,3,16,prealloc,top_down,1,51.984165
+Sorted + Tail,2000000,3,16,prealloc,top_down,2,43.927327
+Sorted + Tail,2000000,3,16,prealloc,top_down,3,43.751448
+Sorted + Tail,2000000,3,16,prealloc,top_down,4,47.218852
+Sorted + Tail,2000000,3,16,prealloc,powersort_trie,0,8.993048
+Sorted + Tail,2000000,3,16,prealloc,powersort_trie,1,11.299166
+Sorted + Tail,2000000,3,16,prealloc,powersort_trie,2,11.738691
+Sorted + Tail,2000000,3,16,prealloc,powersort_trie,3,11.742174
+Sorted + Tail,2000000,3,16,prealloc,powersort_trie,4,11.760491
+Sorted + Tail,2000000,3,16,prealloc,powersort_trie_128bit,0,9.212272
+Sorted + Tail,2000000,3,16,prealloc,powersort_trie_128bit,1,12.576856
+Sorted + Tail,2000000,3,16,prealloc,powersort_trie_128bit,2,12.312629
+Sorted + Tail,2000000,3,16,prealloc,powersort_trie_128bit,3,11.770926
+Sorted + Tail,2000000,3,16,prealloc,powersort_trie_128bit,4,11.789436
+Sawtooth,2000000,3,16,prealloc,top_down,0,41.571161
+Sawtooth,2000000,3,16,prealloc,top_down,1,41.572182
+Sawtooth,2000000,3,16,prealloc,top_down,2,41.835412
+Sawtooth,2000000,3,16,prealloc,top_down,3,41.697975
+Sawtooth,2000000,3,16,prealloc,top_down,4,41.606777
+Sawtooth,2000000,3,16,prealloc,powersort_trie,0,10.094613
+Sawtooth,2000000,3,16,prealloc,powersort_trie,1,11.338312
+Sawtooth,2000000,3,16,prealloc,powersort_trie,2,10.045713
+Sawtooth,2000000,3,16,prealloc,powersort_trie,3,10.336237
+Sawtooth,2000000,3,16,prealloc,powersort_trie,4,10.094950
+Sawtooth,2000000,3,16,prealloc,powersort_trie_128bit,0,9.992130
+Sawtooth,2000000,3,16,prealloc,powersort_trie_128bit,1,10.231813
+Sawtooth,2000000,3,16,prealloc,powersort_trie_128bit,2,10.172029
+Sawtooth,2000000,3,16,prealloc,powersort_trie_128bit,3,10.140213
+Sawtooth,2000000,3,16,prealloc,powersort_trie_128bit,4,10.176205
+Organ Pipe,2000000,3,16,prealloc,top_down,0,37.586233
+Organ Pipe,2000000,3,16,prealloc,top_down,1,37.738850
+Organ Pipe,2000000,3,16,prealloc,top_down,2,37.769851
+Organ Pipe,2000000,3,16,prealloc,top_down,3,37.974961
+Organ Pipe,2000000,3,16,prealloc,top_down,4,29.277678
+Organ Pipe,2000000,3,16,prealloc,powersort_trie,0,3.313071
+Organ Pipe,2000000,3,16,prealloc,powersort_trie,1,3.432100
+Organ Pipe,2000000,3,16,prealloc,powersort_trie,2,3.340206
+Organ Pipe,2000000,3,16,prealloc,powersort_trie,3,3.536854
+Organ Pipe,2000000,3,16,prealloc,powersort_trie,4,3.364642
+Organ Pipe,2000000,3,16,prealloc,powersort_trie_128bit,0,3.426477
+Organ Pipe,2000000,3,16,prealloc,powersort_trie_128bit,1,3.399208
+Organ Pipe,2000000,3,16,prealloc,powersort_trie_128bit,2,3.275347
+Organ Pipe,2000000,3,16,prealloc,powersort_trie_128bit,3,3.423364
+Organ Pipe,2000000,3,16,prealloc,powersort_trie_128bit,4,3.342775
+Rotated,2000000,3,16,prealloc,top_down,0,23.015635
+Rotated,2000000,3,16,prealloc,top_down,1,22.542088
+Rotated,2000000,3,16,prealloc,top_down,2,22.428481
+Rotated,2000000,3,16,prealloc,top_down,3,24.587604
+Rotated,2000000,3,16,prealloc,top_down,4,23.036001
+Rotated,2000000,3,16,prealloc,powersort_trie,0,1.689007
+Rotated,2000000,3,16,prealloc,powersort_trie,1,1.387186
+Rotated,2000000,3,16,prealloc,powersort_trie,2,1.396059
+Rotated,2000000,3,16,prealloc,powersort_trie,3,1.601576
+Rotated,2000000,3,16,prealloc,powersort_trie,4,1.408611
+Rotated,2000000,3,16,prealloc,powersort_trie_128bit,0,1.450726
+Rotated,2000000,3,16,prealloc,powersort_trie_128bit,1,1.591861
+Rotated,2000000,3,16,prealloc,powersort_trie_128bit,2,1.545173
+Rotated,2000000,3,16,prealloc,powersort_trie_128bit,3,1.880384
+Rotated,2000000,3,16,prealloc,powersort_trie_128bit,4,1.414907
+k-Sorted,2000000,3,16,prealloc,top_down,0,52.933198
+k-Sorted,2000000,3,16,prealloc,top_down,1,53.723823
+k-Sorted,2000000,3,16,prealloc,top_down,2,52.708540
+k-Sorted,2000000,3,16,prealloc,top_down,3,53.936691
+k-Sorted,2000000,3,16,prealloc,top_down,4,57.359042
+k-Sorted,2000000,3,16,prealloc,powersort_trie,0,55.813787
+k-Sorted,2000000,3,16,prealloc,powersort_trie,1,57.961193
+k-Sorted,2000000,3,16,prealloc,powersort_trie,2,55.905334
+k-Sorted,2000000,3,16,prealloc,powersort_trie,3,55.819154
+k-Sorted,2000000,3,16,prealloc,powersort_trie,4,56.371017
+k-Sorted,2000000,3,16,prealloc,powersort_trie_128bit,0,58.040449
+k-Sorted,2000000,3,16,prealloc,powersort_trie_128bit,1,62.659713
+k-Sorted,2000000,3,16,prealloc,powersort_trie_128bit,2,56.635806
+k-Sorted,2000000,3,16,prealloc,powersort_trie_128bit,3,56.527956
+k-Sorted,2000000,3,16,prealloc,powersort_trie_128bit,4,56.759770
+Interleaved,2000000,3,16,prealloc,top_down,0,34.349953
+Interleaved,2000000,3,16,prealloc,top_down,1,34.338995
+Interleaved,2000000,3,16,prealloc,top_down,2,34.526660
+Interleaved,2000000,3,16,prealloc,top_down,3,34.761090
+Interleaved,2000000,3,16,prealloc,top_down,4,36.206330
+Interleaved,2000000,3,16,prealloc,powersort_trie,0,30.272389
+Interleaved,2000000,3,16,prealloc,powersort_trie,1,30.996906
+Interleaved,2000000,3,16,prealloc,powersort_trie,2,33.171022
+Interleaved,2000000,3,16,prealloc,powersort_trie,3,31.121054
+Interleaved,2000000,3,16,prealloc,powersort_trie,4,31.577947
+Interleaved,2000000,3,16,prealloc,powersort_trie_128bit,0,31.541484
+Interleaved,2000000,3,16,prealloc,powersort_trie_128bit,1,32.027257
+Interleaved,2000000,3,16,prealloc,powersort_trie_128bit,2,31.222988
+Interleaved,2000000,3,16,prealloc,powersort_trie_128bit,3,31.059617
+Interleaved,2000000,3,16,prealloc,powersort_trie_128bit,4,36.654622
