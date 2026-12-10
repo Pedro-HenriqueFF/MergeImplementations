@@ -59,26 +59,13 @@ static int node_power(size_t n, size_t s1, size_t n1, size_t s2, size_t n2) {
     return power;
 }
 
-void mergesort_powersort(int *arr, size_t n) {
-    if (arr == NULL || n <= 1) return;
-
-    size_t s1 = 0;
-    int reversed = 0;
-    size_t e1 = next_run(arr, s1, n, &reversed);
-    if (e1 + 1 >= n) return;
-
-    int *buf = malloc((n / 2) * sizeof(int));
-    if (buf == NULL) {
-        if (reversed) reverse_range(arr, s1, e1);
-        return;
-    }
-
+static void powersort_core(int *arr, size_t n, int *buf, size_t s1, size_t e1) {
     Run stack[MAX_RUN_STACK];
     size_t top = 0;
 
     while (e1 + 1 < n) {
         size_t s2 = e1 + 1;
-        size_t e2 = next_run(arr, s2, n, &reversed);
+        size_t e2 = next_run(arr, s2, n, NULL);
 
         int p = node_power(n, s1, e1 - s1 + 1, s2, e2 - s2 + 1);
 
@@ -101,6 +88,38 @@ void mergesort_powersort(int *arr, size_t n) {
         merge_buffered(arr, buf, prev.start, s1, e1);
         s1 = prev.start;
     }
+}
 
+void mergesort_powersort(int *arr, size_t n) {
+    if (arr == NULL || n <= 1) return;
+
+    size_t s1 = 0;
+    int reversed = 0;
+    size_t e1 = next_run(arr, s1, n, &reversed);
+    if (e1 + 1 >= n) return;
+
+    int *buf = malloc((n / 2) * sizeof(int));
+    if (buf == NULL) {
+        if (reversed) reverse_range(arr, s1, e1);
+        return;
+    }
+
+    powersort_core(arr, n, buf, s1, e1);
     free(buf);
+}
+
+void mergesort_powersort_buf(int *arr, size_t n, int *buf) {
+    if (arr == NULL || n <= 1) return;
+
+    size_t s1 = 0;
+    int reversed = 0;
+    size_t e1 = next_run(arr, s1, n, &reversed);
+    if (e1 + 1 >= n) return;
+
+    if (buf == NULL) {
+        if (reversed) reverse_range(arr, s1, e1);
+        return;
+    }
+
+    powersort_core(arr, n, buf, s1, e1);
 }

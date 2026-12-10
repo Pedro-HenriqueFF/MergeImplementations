@@ -52,20 +52,7 @@ static int MSB(uint64_t i1, uint64_t i2) {
     return 63 - __builtin_clzll((unsigned long long)(i1 ^ i2));
 }
 
-void mergesort_powersort_trie_128bit(int *arr, size_t n) {
-    if (arr == NULL || n <= 1) return;
-
-    size_t s1 = 0;
-    int reversed = 0;
-    size_t e1 = next_run(arr, s1, n, &reversed);
-    if (e1 + 1 >= n) return;
-
-    int *buf = malloc((n / 2) * sizeof(int));
-    if (buf == NULL) {
-        if (reversed) reverse_range(arr, s1, e1);
-        return;
-    }
-
+static void powersort_trie_128bit_core(int *arr, size_t n, int *buf, size_t s1, size_t e1) {
     Run stack[MAX_RUN_STACK];
     size_t top = 0;
     //size_t k = (size_t)(64 - __builtin_clzll((unsigned long long)(n - 1)));
@@ -100,6 +87,38 @@ void mergesort_powersort_trie_128bit(int *arr, size_t n) {
         merge_buffered(arr, buf, prev.start, s1, e1);
         s1 = prev.start;
     }
+}
 
+void mergesort_powersort_trie_128bit(int *arr, size_t n) {
+    if (arr == NULL || n <= 1) return;
+
+    size_t s1 = 0;
+    int reversed = 0;
+    size_t e1 = next_run(arr, s1, n, &reversed);
+    if (e1 + 1 >= n) return;
+
+    int *buf = malloc((n / 2) * sizeof(int));
+    if (buf == NULL) {
+        if (reversed) reverse_range(arr, s1, e1);
+        return;
+    }
+
+    powersort_trie_128bit_core(arr, n, buf, s1, e1);
     free(buf);
+}
+
+void mergesort_powersort_trie_128bit_buf(int *arr, size_t n, int *buf) {
+    if (arr == NULL || n <= 1) return;
+
+    size_t s1 = 0;
+    int reversed = 0;
+    size_t e1 = next_run(arr, s1, n, &reversed);
+    if (e1 + 1 >= n) return;
+
+    if (buf == NULL) {
+        if (reversed) reverse_range(arr, s1, e1);
+        return;
+    }
+
+    powersort_trie_128bit_core(arr, n, buf, s1, e1);
 }

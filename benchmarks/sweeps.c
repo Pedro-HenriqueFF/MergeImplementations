@@ -264,7 +264,7 @@ static void print_sweep_separator(size_t algo_count) {
 int sweeps_run(const Algorithm *algos, size_t algo_count,
                size_t base_idx, const char *sweep_name,
                size_t n, int num_seeds, size_t working_set_mb,
-               const char *csv_path) {
+               AllocMode alloc_mode, const char *csv_path) {
     const size_t working_set_bytes = working_set_mb * (size_t)1024 * (size_t)1024;
     const size_t batch_count = calc_batch_count(n, working_set_bytes);
     const size_t batch_elems = batch_count * n;
@@ -293,8 +293,9 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
         return EXIT_FAILURE;
     }
 
-    printf("Parameter Sweep: %s | n=%zu | Batch=%zu | Base: %s | Working set: %zu MB | Seeds: %d | Metric: median \xc2\xb1 IQR (ms)\n",
-           sweep_name, n, batch_count, algos[base_idx].name, working_set_mb, num_seeds);
+    printf("Parameter Sweep: %s | n=%zu | Batch=%zu | Base: %s | Working set: %zu MB | Alloc: %s | Seeds: %d | Metric: median \xc2\xb1 IQR (ms)\n",
+           sweep_name, n, batch_count, algos[base_idx].name, working_set_mb,
+           alloc_mode_name(alloc_mode), num_seeds);
     if (csv_path) {
         printf("Exporting sweep stats to: %s\n", csv_path);
     }
@@ -334,6 +335,7 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
                                spec->stochastic, case_id, label,
                                n, batch_count,
                                base_batch, work_batch,
+                               alloc_mode,
                                num_seeds, samples, stats);
 
             double base_med = stats[base_idx].median_ms;

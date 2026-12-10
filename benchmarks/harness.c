@@ -35,6 +35,10 @@ static MultisetHash multiset_hash(const int *arr, size_t count) {
     return out;
 }
 
+const char *alloc_mode_name(AllocMode mode) {
+    return (mode == ALLOC_MODE_PREALLOC) ? "prealloc" : "internal";
+}
+
 double now_ms(void) {
 #if defined(CLOCK_MONOTONIC)
     struct timespec ts;
@@ -59,11 +63,26 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
                         const char *case_label,
                         size_t n, size_t batch_count,
                         int *base_batch, int *work_batch,
+                        AllocMode alloc_mode,
                         int num_seeds, double *samples,
                         BenchStats *stats_out) {
     const size_t batch_elems = batch_count * n;
     const size_t batch_bytes = batch_elems * sizeof(int);
     MultisetHash expected_hash = { 0, 0 };
+
+    int *scratch = NULL;
+    if (alloc_mode == ALLOC_MODE_PREALLOC) {
+        size_t scratch_elems = (n / 2 > 0) ? (n / 2) : 1;
+        size_t scratch_bytes = scratch_elems * sizeof(int);
+        scratch = malloc(scratch_bytes);
+        if (!scratch) {
+            fprintf(stderr, "ERROR: Failed to allocate scratch buffer (%zu bytes)\n",
+                    scratch_bytes);
+            exit(EXIT_FAILURE);
+        }
+        /* Pre-touch all pages outside the timed loop to eliminate first-touch faults. */
+        memset(scratch, 0, scratch_bytes);
+    }
 
     if (!stochastic) {
         RngState det_rng;
@@ -81,7 +100,11 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
         }
         for (size_t a = 0; a < algo_count; a++) {
             memcpy(work_batch, base_batch, n * sizeof(int));
-            algos[a].fn(work_batch, n);
+            if (alloc_mode == ALLOC_MODE_PREALLOC) {
+                algos[a].fn_buf(work_batch, n, scratch);
+            } else {
+                algos[a].fn(work_batch, n);
+            }
         }
     }
 
@@ -104,8 +127,14 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
             memcpy(work_batch, base_batch, batch_bytes);
 
             double start = now_ms();
-            for (size_t b = 0; b < batch_count; b++) {
-                algos[a].fn(work_batch + b * n, n);
+            if (alloc_mode == ALLOC_MODE_PREALLOC) {
+                for (size_t b = 0; b < batch_count; b++) {
+                    algos[a].fn_buf(work_batch + b * n, n, scratch);
+                }
+            } else {
+                for (size_t b = 0; b < batch_count; b++) {
+                    algos[a].fn(work_batch + b * n, n);
+                }
             }
             double end = now_ms();
 
@@ -114,6 +143,7 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
                     fprintf(stderr,
                             "ERROR: '%s' failed to sort '%s' (n=%zu, seed=%d, batch=%zu)\n",
                             algos[a].name, case_label, n, seed_idx, b);
+                    free(scratch);
                     exit(EXIT_FAILURE);
                 }
             }
@@ -123,6 +153,7 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
                 fprintf(stderr,
                         "ERROR: '%s' corrupted elements on '%s' (n=%zu, seed=%d)\n",
                         algos[a].name, case_label, n, seed_idx);
+                free(scratch);
                 exit(EXIT_FAILURE);
             }
 
@@ -134,4 +165,6 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
     for (size_t a = 0; a < algo_count; a++) {
         stats_out[a] = stats_compute(samples + a * (size_t)num_seeds, (size_t)num_seeds);
     }
+
+    free(scratch);
 }

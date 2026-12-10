@@ -10,24 +10,26 @@
 
 #define ARRAY_LEN(arr) (sizeof(arr) / sizeof((arr)[0]))
 
-static const int CANARY_LO = 0x5A5A5A5A;
-static const int CANARY_HI = -0x5A5A5A5B;
+static const int CANARY_LO  = 0x5A5A5A5A;
+static const int CANARY_HI  = -0x5A5A5A5B;
+static const int BUF_POISON = 0x3C3C3C3C;
 
 typedef void (*SortFn)(int *arr, size_t n);
 
 typedef struct {
     const char *name;
-    SortFn fn;
+    sort_fn fn;
+    sort_buf_fn fn_buf;
 } TestAlgo;
 
 static const TestAlgo ALGOS[] = {
-    {"top_down",              mergesort_top_down},
-    {"wild",                  mergesort_wild},
-    {"powersort",             mergesort_powersort},
-    {"powersort_minrun",      mergesort_powersort_minrun},
-    {"powersort_trie",        mergesort_powersort_trie},
-    {"powersort_trie_minrun", mergesort_powersort_trie_minrun},
-    {"powersort_trie_128bit", mergesort_powersort_trie_128bit}
+    {"top_down",              mergesort_top_down,              mergesort_top_down_buf},
+    {"wild",                  mergesort_wild,                  mergesort_wild_buf},
+    {"powersort",             mergesort_powersort,             mergesort_powersort_buf},
+    {"powersort_minrun",      mergesort_powersort_minrun,      mergesort_powersort_minrun_buf},
+    {"powersort_trie",        mergesort_powersort_trie,        mergesort_powersort_trie_buf},
+    {"powersort_trie_minrun", mergesort_powersort_trie_minrun, mergesort_powersort_trie_minrun_buf},
+    {"powersort_trie_128bit", mergesort_powersort_trie_128bit, mergesort_powersort_trie_128bit_buf}
 };
 
 static size_t g_checks_run = 0;
@@ -59,6 +61,54 @@ static int cmp_int_ref(const void *a, const void *b) {
     return (va > vb) - (va < vb);
 }
 
+static void verify_one_run(const char *algo_name, const char *mode_tag,
+                           const char *case_name, const int *expected,
+                           size_t n, const int *guarded,
+                           const int *buf_guarded, size_t buf_len) {
+    const int *arr = guarded + 1;
+    bool ok = true;
+
+    if (guarded[0] != CANARY_LO) {
+        fprintf(stderr, "FAIL [%s:%s] %s (n=%zu): underflow write before arr[0]\n",
+                algo_name, mode_tag, case_name, n);
+        ok = false;
+    }
+    if (guarded[n + 1] != CANARY_HI) {
+        fprintf(stderr, "FAIL [%s:%s] %s (n=%zu): overflow write past arr[n-1]\n",
+                algo_name, mode_tag, case_name, n);
+        ok = false;
+    }
+    if (buf_guarded != NULL) {
+        if (buf_guarded[0] != CANARY_LO) {
+            fprintf(stderr, "FAIL [%s:%s] %s (n=%zu): scratch underflow before buf[0]\n",
+                    algo_name, mode_tag, case_name, n);
+            ok = false;
+        }
+        if (buf_guarded[buf_len + 1] != CANARY_HI) {
+            fprintf(stderr, "FAIL [%s:%s] %s (n=%zu): scratch overflow past buf[%zu]\n",
+                    algo_name, mode_tag, case_name, n, buf_len);
+            ok = false;
+        }
+    }
+    if (ok && !is_sorted(arr, n)) {
+        fprintf(stderr, "FAIL [%s:%s] %s (n=%zu): output is not sorted\n",
+                algo_name, mode_tag, case_name, n);
+        ok = false;
+    }
+    if (ok && n > 0 && memcmp(arr, expected, n * sizeof(int)) != 0) {
+        size_t bad = 0;
+        while (bad < n && arr[bad] == expected[bad]) {
+            bad++;
+        }
+        fprintf(stderr,
+                "FAIL [%s:%s] %s (n=%zu): multiset mismatch at idx %zu (got %d, expected %d)\n",
+                algo_name, mode_tag, case_name, n, bad, arr[bad], expected[bad]);
+        ok = false;
+    }
+
+    if (!ok) g_checks_failed++;
+}
+
 /* Verifies all algorithms against one input case using canaries + qsort reference. */
 static void verify_all_algos(const char *case_name, const int *input, size_t n) {
     int *expected = NULL;
@@ -69,61 +119,49 @@ static void verify_all_algos(const char *case_name, const int *input, size_t n) 
             exit(EXIT_FAILURE);
         }
         memcpy(expected, input, n * sizeof(int));
-        if (n > 1) {
-            qsort(expected, n, sizeof(int), cmp_int_ref);
-        }
+        if (n > 1) qsort(expected, n, sizeof(int), cmp_int_ref);
     }
 
+    size_t buf_len = n / 2;
     int *guarded = malloc((n + 2) * sizeof(int));
-    if (!guarded) {
-        fprintf(stderr, "OOM allocating guarded buffer (n=%zu)\n", n);
+    int *buf_guarded = malloc((buf_len + 2) * sizeof(int));
+    if (!guarded || !buf_guarded) {
+        fprintf(stderr, "OOM allocating guarded buffers (n=%zu)\n", n);
+        free(guarded);
+        free(buf_guarded);
         free(expected);
         exit(EXIT_FAILURE);
     }
 
     for (size_t a = 0; a < ARRAY_LEN(ALGOS); a++) {
+        /* 1. Public self-allocating wrapper */
         guarded[0] = CANARY_LO;
         guarded[n + 1] = CANARY_HI;
-        if (n > 0) {
-            memcpy(guarded + 1, input, n * sizeof(int));
-        }
+        if (n > 0) memcpy(guarded + 1, input, n * sizeof(int));
 
-        int *arr = guarded + 1;
-        ALGOS[a].fn(arr, n);
+        ALGOS[a].fn(guarded + 1, n);
         g_checks_run++;
+        verify_one_run(ALGOS[a].name, "internal", case_name, expected, n,
+                       guarded, NULL, 0);
+        
+        /* 2. Caller-buffered entry point with canary-guarded, poisoned scratch */
+        guarded[0] = CANARY_LO;
+        guarded[n + 1] = CANARY_HI;
+        if (n > 0) memcpy(guarded + 1, input, n * sizeof(int));
 
-        bool ok = true;
-        if (guarded[0] != CANARY_LO) {
-            fprintf(stderr, "FAIL [%s] %s (n=%zu): underflow write before arr[0]\n",
-                    ALGOS[a].name, case_name, n);
-            ok = false;
+        buf_guarded[0] = CANARY_LO;
+        for (size_t i = 0; i < buf_len; i++) {
+            buf_guarded[i + 1] = BUF_POISON;
         }
-        if (guarded[n + 1] != CANARY_HI) {
-            fprintf(stderr, "FAIL [%s] %s (n=%zu): overflow write past arr[n-1]\n",
-                    ALGOS[a].name, case_name, n);
-            ok = false;
-        }
-        if (ok && !is_sorted(arr, n)) {
-            fprintf(stderr, "FAIL [%s] %s (n=%zu): output is not sorted\n",
-                    ALGOS[a].name, case_name, n);
-            ok = false;
-        }
-        if (ok && n > 0 && memcmp(arr, expected, n * sizeof(int)) != 0) {
-            size_t bad = 0;
-            while (bad < n && arr[bad] == expected[bad]) {
-                bad++;
-            }
-            fprintf(stderr,
-                    "FAIL [%s] %s (n=%zu): multiset mismatch at idx %zu (got %d, expected %d)\n",
-                    ALGOS[a].name, case_name, n, bad, arr[bad], expected[bad]);
-            ok = false;
-        }
+        buf_guarded[buf_len + 1] = CANARY_HI;
 
-        if (!ok) {
-            g_checks_failed++;
-        }
+        ALGOS[a].fn_buf(guarded + 1, n, (buf_len > 0) ? (buf_guarded + 1) : NULL);
+        g_checks_run++;
+        verify_one_run(ALGOS[a].name, "buf", case_name, expected, n,
+                       guarded, buf_guarded, buf_len);
     }
 
+    free(buf_guarded);
     free(guarded);
     free(expected);
 }
@@ -133,7 +171,16 @@ static void test_null_and_trivial(void) {
     for (size_t a = 0; a < ARRAY_LEN(ALGOS); a++) {
         ALGOS[a].fn(NULL, 0);
         ALGOS[a].fn(NULL, 10);
-        g_checks_run += 2;
+        ALGOS[a].fn_buf(NULL, 0, NULL);
+        ALGOS[a].fn_buf(NULL, 10, NULL);
+
+        /* Passing NULL scratch on a multi-run array must safely no-op without UB. */
+        int probe[30];
+        for (size_t i = 0; i < 30; i++) {
+            probe[i] = (int)((i % 2 == 0) ? (30 - i) : i);
+        }
+        ALGOS[a].fn_buf(probe, 30, NULL);
+        g_checks_run += 5;
     }
 
     int dummy = 42;

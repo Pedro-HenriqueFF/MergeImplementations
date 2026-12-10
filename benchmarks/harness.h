@@ -9,14 +9,21 @@
 #include <stddef.h>
 #include <stdint.h>
 
+typedef enum {
+    ALLOC_MODE_PREALLOC = 0,
+    ALLOC_MODE_INTERNAL = 1
+} AllocMode;
+
 typedef struct {
     const char *name;
     sort_fn fn;
+    sort_buf_fn fn_buf;
 } Algorithm;
 
 typedef void (*BatchFillFn)(int *batch, size_t n, size_t batch_count,
                             RngState *rng, const void *ctx);
 
+const char *alloc_mode_name(AllocMode mode);
 double now_ms(void);
 size_t calc_batch_count(size_t n, size_t working_set_bytes);
 
@@ -26,6 +33,7 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
                         const char *case_label,
                         size_t n, size_t batch_count,
                         int *base_batch, int *work_batch,
+                        AllocMode alloc_mode,
                         int num_seeds, double *samples,
                         BenchStats *stats_out);
 

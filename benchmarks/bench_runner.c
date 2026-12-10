@@ -20,6 +20,7 @@ typedef struct {
     size_t base_idx;
     int num_seeds;
     size_t working_set_mb;
+    AllocMode alloc_mode;
     const char *csv_path;
     const char *sweep_name;
     size_t sweep_n;
@@ -54,8 +55,8 @@ static bool parse_positive_long(const char *str, long *out) {
 static void print_usage(const char *prog, const Algorithm *algos, size_t algo_count) {
     fprintf(stderr,
             "Usage: %s [base_algo] [num_seeds] [working_set_mb]\n"
-            "       %s [--base <algo>] [--seeds <N>] [--ws <MB>] [--csv <path>]\n"
-            "       %s --sweep <name|all> [--n <size>] [--base <algo>] [--seeds <N>] [--ws <MB>] [--csv <path>]\n"
+            "       %s [--base <algo>] [--seeds <N>] [--ws <MB>] [--alloc-mode <prealloc|internal>] [--csv <path>]\n"
+            "       %s --sweep <name|all> [--n <size>] [--base <algo>] [--seeds <N>] [--ws <MB>] [--alloc-mode <prealloc|internal>] [--csv <path>]\n"
             "       %s --list-sweeps\n"
             "Available algorithms:",
             prog, prog, prog, prog);
@@ -71,6 +72,7 @@ static bool parse_args(int argc, char *argv[],
     cfg->base_idx = 0;
     cfg->num_seeds = DEFAULT_NUM_SEEDS;
     cfg->working_set_mb = DEFAULT_WORKING_SET_MB;
+    cfg->alloc_mode = ALLOC_MODE_PREALLOC;
     cfg->csv_path = NULL;
     cfg->sweep_name = NULL;
     cfg->sweep_n = DEFAULT_SWEEP_N;
@@ -110,6 +112,20 @@ static bool parse_args(int argc, char *argv[],
                 return false;
             }
             cfg->working_set_mb = (size_t)parsed;
+        } else if (strcmp(arg, "--alloc-mode") == 0) {
+            if (i + 1 >= argc) {
+                fprintf(stderr, "Missing value for --alloc-mode (expected 'prealloc' or 'internal')\n");
+                return false;
+            }
+            const char *mode = argv[++i];
+            if (strcmp(mode, "prealloc") == 0) {
+                cfg->alloc_mode = ALLOC_MODE_PREALLOC;
+            } else if (strcmp(mode, "internal") == 0) {
+                cfg->alloc_mode = ALLOC_MODE_INTERNAL;
+            } else {
+                fprintf(stderr, "Invalid --alloc-mode: '%s' (expected 'prealloc' or 'internal')\n", mode);
+                return false;
+            }
         } else if (strcmp(arg, "-o") == 0 || strcmp(arg, "--csv") == 0) {
             if (i + 1 >= argc) {
                 fprintf(stderr, "Missing path for %s\n", arg);
@@ -220,8 +236,9 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
         return EXIT_FAILURE;
     }
 
-    printf("Benchmarking %zu variant(s) | Base: %s | Working set: %zu MB | Seeds: %d | Metric: median \xc2\xb1 IQR (ms)\n",
-           algo_count, algos[cfg->base_idx].name, cfg->working_set_mb, cfg->num_seeds);
+    printf("Benchmarking %zu variant(s) | Base: %s | Working set: %zu MB | Alloc: %s | Seeds: %d | Metric: median \xc2\xb1 IQR (ms)\n",
+           algo_count, algos[cfg->base_idx].name, cfg->working_set_mb,
+           alloc_mode_name(cfg->alloc_mode), cfg->num_seeds);
     if (cfg->csv_path) {
         printf("Exporting full stats to: %s\n", cfg->csv_path);
     }
@@ -262,6 +279,7 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
                                is_stochastic_dist(dist), (uint64_t)dist,
                                datasets[d].name, n, batch_count,
                                base_batch, work_batch,
+                               cfg->alloc_mode,
                                cfg->num_seeds, samples, stats);
 
             double base_med = stats[cfg->base_idx].median_ms;
@@ -304,13 +322,13 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
 
 int main(int argc, char *argv[]) {
     const Algorithm algos[] = {
-        {"top_down",       mergesort_top_down},
-        {"wild",           mergesort_wild},
-        {"powersort",      mergesort_powersort},
-        {"powersort_minrun", mergesort_powersort_minrun},
-        {"powersort_trie", mergesort_powersort_trie},
-        {"powersort_trie_minrun", mergesort_powersort_trie_minrun}
-        //{"powersort_trie_128bit", mergesort_powersort_trie_128bit}
+        {"top_down",              mergesort_top_down,              mergesort_top_down_buf},
+        {"wild",                  mergesort_wild,                  mergesort_wild_buf},
+        {"powersort",             mergesort_powersort,             mergesort_powersort_buf},
+        {"powersort_minrun",      mergesort_powersort_minrun,      mergesort_powersort_minrun_buf},
+        {"powersort_trie",        mergesort_powersort_trie,        mergesort_powersort_trie_buf},
+        {"powersort_trie_minrun", mergesort_powersort_trie_minrun, mergesort_powersort_trie_minrun_buf}
+        //{"powersort_trie_128bit", mergesort_powersort_trie_128bit, mergesort_powersort_trie_128bit_buf}
         /* Add new variants here */
     };
     const size_t algo_count = ARRAY_LEN(algos);
@@ -324,7 +342,7 @@ int main(int argc, char *argv[]) {
     if (cfg.sweep_name) {
         return sweeps_run(algos, algo_count, cfg.base_idx, cfg.sweep_name,
                           cfg.sweep_n, cfg.num_seeds, cfg.working_set_mb,
-                          cfg.csv_path);
+                          cfg.alloc_mode, cfg.csv_path);
     }
 
     return run_standard_suite(algos, algo_count, &cfg);
