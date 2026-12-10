@@ -40,9 +40,11 @@ static size_t next_run(int *arr, size_t start, size_t n, int *was_reversed) {
     return end;
 }
 
-/* Computes the node index of run i */
-static uint64_t node_index(uint64_t n, uint64_t s1, uint64_t s2) {
-    return ((s1 + s2) << 31) / n;
+/* Computes a fixed-point node index of run [s1, s2) using a precomputed
+ * reciprocal inv = ceil(2^62 / n). */
+static inline uint64_t node_index(uint64_t inv, uint64_t s1, uint64_t s2) {
+    //return ((s1 + s2) << 31) / n;
+    return (s1 + s2) * inv;
 }
 
 static int MSB(uint64_t i1, uint64_t i2) {
@@ -55,14 +57,15 @@ static void powersort_trie_core(int *arr, size_t n, int *buf, size_t s1, size_t 
     size_t top = 0;
     //size_t k = (size_t)(64 - __builtin_clzll((unsigned long long)(n - 1)));
     uint64_t n64 = (uint64_t)n;
+    uint64_t inv = ((UINT64_C(1) << 62) + n64 - 1) / n64;
 
-    uint64_t i1 = node_index(n64, (uint64_t)s1, (uint64_t)(e1 + 1));
+    uint64_t i1 = node_index(inv, (uint64_t)s1, (uint64_t)(e1 + 1));
 
     while (e1 + 1 < n) {
         size_t s2 = e1 + 1;
         size_t e2 = next_run(arr, s2, n, NULL);
 
-        uint64_t i2 = node_index(n64, (uint64_t)s2, (uint64_t)(e2 + 1));
+        uint64_t i2 = node_index(inv, (uint64_t)s2, (uint64_t)(e2 + 1));
         int l = MSB(i1, i2); /* MSB between i_y and i_z */
 
         while (top > 0 && stack[top - 1].lca < l) {

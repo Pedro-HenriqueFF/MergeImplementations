@@ -390,7 +390,7 @@ static void test_random_fuzz(void) {
     }
 
     /* Larger random arrays (prime, power-of-2, odd) */
-    const size_t large_sizes[] = {10000, 32768, 50003};
+    const size_t large_sizes[] = {10000, 32768, 50003, 65535, 65536, 65537};
     for (size_t s = 0; s < ARRAY_LEN(large_sizes); s++) {
         size_t n = large_sizes[s];
         int *arr = malloc(n * sizeof(int));
