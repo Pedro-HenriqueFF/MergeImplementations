@@ -39,13 +39,44 @@ const char *alloc_mode_name(AllocMode mode) {
     return (mode == ALLOC_MODE_PREALLOC) ? "prealloc" : "internal";
 }
 
-double now_ms(void) {
+void *alloc_aligned64(size_t bytes) {
+    const size_t align = 64;
+    if (bytes == 0) {
+        bytes = align;
+    }
+    if (bytes > SIZE_MAX - (align - 1)) {
+        return NULL;
+    }
+    size_t aligned_bytes = ((bytes + align - 1) / align) * align;
+    return aligned_alloc(align, aligned_bytes);
+}
+
+typedef struct {
 #if defined(CLOCK_MONOTONIC)
     struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1e6;
 #else
-    return ((double)clock() / (double)CLOCKS_PER_SEC) * 1000.0;
+    clock_t clk;
+#endif
+} BenchClock;
+
+static BenchClock bench_clock_now(void) {
+    BenchClock t;
+#if defined(CLOCK_MONOTONIC)
+    clock_gettime(CLOCK_MONOTONIC, &t.ts);
+#else
+    t.clk = clock();
+#endif
+    return t;
+}
+
+static double bench_clock_diff_ms(BenchClock start, BenchClock end) {
+#if defined(CLOCK_MONOTONIC)
+    int64_t sec = (int64_t)end.ts.tv_sec - (int64_t)start.ts.tv_sec;
+    int64_t nsec = (int64_t)end.ts.tv_nsec - (int64_t)start.ts.tv_nsec;
+    int64_t total_ns = sec * INT64_C(1000000000) + nsec;
+    return (double)total_ns * 1e-6;
+#else
+    return ((double)(end.clk - start.clk) / (double)CLOCKS_PER_SEC) * 1000.0;
 #endif
 }
 
@@ -74,7 +105,7 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
     if (alloc_mode == ALLOC_MODE_PREALLOC) {
         size_t scratch_elems = (n / 2 > 0) ? (n / 2) : 1;
         size_t scratch_bytes = scratch_elems * sizeof(int);
-        scratch = malloc(scratch_bytes);
+        scratch = alloc_aligned64(scratch_bytes);
         if (!scratch) {
             fprintf(stderr, "ERROR: Failed to allocate scratch buffer (%zu bytes)\n",
                     scratch_bytes);
@@ -126,7 +157,7 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
 
             memcpy(work_batch, base_batch, batch_bytes);
 
-            double start = now_ms();
+           BenchClock start = bench_clock_now();
             if (alloc_mode == ALLOC_MODE_PREALLOC) {
                 for (size_t b = 0; b < batch_count; b++) {
                     algos[a].fn_buf(work_batch + b * n, n, scratch);
@@ -136,7 +167,7 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
                     algos[a].fn(work_batch + b * n, n);
                 }
             }
-            double end = now_ms();
+            BenchClock end = bench_clock_now();
 
             for (size_t b = 0; b < batch_count; b++) {
                 if (!is_sorted(work_batch + b * n, n)) {
@@ -158,7 +189,7 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
             }
 
             samples[a * (size_t)num_seeds + (size_t)seed_idx] =
-                (end - start) / (double)batch_count;
+                bench_clock_diff_ms(start, end) / (double)batch_count;
         }
     }
 

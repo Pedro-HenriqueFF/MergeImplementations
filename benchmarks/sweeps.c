@@ -277,8 +277,8 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
         }
     }
 
-    int *base_batch = malloc(batch_elems * sizeof(int));
-    int *work_batch = malloc(batch_elems * sizeof(int));
+    int *base_batch = alloc_aligned64(batch_elems * sizeof(int));
+    int *work_batch = alloc_aligned64(batch_elems * sizeof(int));
     double *samples = malloc(algo_count * (size_t)num_seeds * sizeof(double));
     BenchStats *stats = malloc(algo_count * sizeof(BenchStats));
 

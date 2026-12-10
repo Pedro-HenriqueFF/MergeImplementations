@@ -24,7 +24,7 @@ typedef void (*BatchFillFn)(int *batch, size_t n, size_t batch_count,
                             RngState *rng, const void *ctx);
 
 const char *alloc_mode_name(AllocMode mode);
-double now_ms(void);
+void *alloc_aligned64(size_t bytes);
 size_t calc_batch_count(size_t n, size_t working_set_bytes);
 
 void benchmark_run_case(const Algorithm *algos, size_t algo_count,

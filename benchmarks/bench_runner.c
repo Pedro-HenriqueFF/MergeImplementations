@@ -260,8 +260,8 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
         size_t batch_count = calc_batch_count(n, working_set_bytes);
         size_t batch_elems = batch_count * n;
 
-        int *base_batch = malloc(batch_elems * sizeof(int));
-        int *work_batch = malloc(batch_elems * sizeof(int));
+        int *base_batch = alloc_aligned64(batch_elems * sizeof(int));
+        int *work_batch = alloc_aligned64(batch_elems * sizeof(int));
         if (!base_batch || !work_batch) {
             fprintf(stderr, "Memory allocation failed for n=%zu (batch=%zu)\n", n, batch_count);
             free(base_batch);
