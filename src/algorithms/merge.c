@@ -1,7 +1,8 @@
 #include "merge.h"
-#include <stdlib.h>
+//#include <stdlib.h>
 #include <string.h>
 
+/*
 void merge(int *arr, size_t pos1, size_t pos2, size_t end) {
     if (pos1 >= pos2 || pos2 > end) return;
 
@@ -34,6 +35,7 @@ void merge(int *arr, size_t pos1, size_t pos2, size_t end) {
     memcpy(arr + pos1, mergevec, size * sizeof(int));
     free(mergevec);
 }
+*/
 
 void merge_buffered(int *arr, int *buf, size_t pos1, size_t pos2, size_t end) {
     if (pos1 >= pos2 || pos2 > end) return;

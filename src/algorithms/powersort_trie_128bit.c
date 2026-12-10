@@ -32,8 +32,10 @@ static size_t next_run(int *arr, size_t start, size_t n, int *was_reversed) {
     if (end + 1 >= n) return end;
 
     if (arr[end] <= arr[end + 1]) {
+        end++;
         while (end + 1 < n && arr[end] <= arr[end + 1]) end++;
     } else {
+        end++;
         while (end + 1 < n && arr[end] > arr[end + 1]) end++;
         reverse_range(arr, start, end);
         if (was_reversed) *was_reversed = 1;
@@ -74,7 +76,7 @@ static void powersort_trie_128bit_core(int *arr, size_t n, int *buf, size_t s1, 
 
         while (top > 0 && stack[top - 1].lca < l) {
             Run prev = stack[--top];
-            merge_buffered(arr, buf, prev.start, s1, e1);
+            merge_buffered_checked(arr, buf, prev.start, s1, e1);
             s1 = prev.start;
         }
 
@@ -89,7 +91,7 @@ static void powersort_trie_128bit_core(int *arr, size_t n, int *buf, size_t s1, 
 
     while (top > 0) {
         Run prev = stack[--top];
-        merge_buffered(arr, buf, prev.start, s1, e1);
+        merge_buffered_checked(arr, buf, prev.start, s1, e1);
         s1 = prev.start;
     }
 }
