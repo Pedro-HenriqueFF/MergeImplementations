@@ -7,11 +7,11 @@ OpCounts g_op_counts = {0, 0, 0, 0, 0};
 #endif
 
 /*
-void merge(int *arr, size_t pos1, size_t pos2, size_t end) {
+void merge(Elem *arr, size_t pos1, size_t pos2, size_t end) {
     if (pos1 >= pos2 || pos2 > end) return;
 
     size_t size = end - pos1 + 1;
-    int *mergevec = malloc(size * sizeof(int));
+    Elem *mergevec = malloc(size * sizeof(Elem));
     if (!mergevec) {
         return;
     }
@@ -36,12 +36,12 @@ void merge(int *arr, size_t pos1, size_t pos2, size_t end) {
         mergevec[pos++] = arr[j++];
     }
 
-    memcpy(arr + pos1, mergevec, size * sizeof(int));
+    memcpy(arr + pos1, mergevec, size * sizeof(Elem));
     free(mergevec);
 }
 */
 
-void merge_buffered(int *arr, int *buf, size_t pos1, size_t pos2, size_t end) {
+void merge_buffered(Elem *arr, Elem *buf, size_t pos1, size_t pos2, size_t end) {
     if (pos1 >= pos2 || pos2 > end) return;
 
     size_t left_len = pos2 - pos1;
@@ -50,7 +50,7 @@ void merge_buffered(int *arr, int *buf, size_t pos1, size_t pos2, size_t end) {
 
     if (left_len <= right_len) {
         /* Copy smaller left run and merge left-to-right */
-        memcpy(buf, arr + pos1, left_len * sizeof(int));
+        memcpy(buf, arr + pos1, left_len * sizeof(Elem));
         OP_ADD_MOVES(left_len);
 
         size_t i = 0;
@@ -67,12 +67,12 @@ void merge_buffered(int *arr, int *buf, size_t pos1, size_t pos2, size_t end) {
         }
 
         if (i < left_len) {
-            memcpy(arr + k, buf + i, (left_len - i) * sizeof(int));
+            memcpy(arr + k, buf + i, (left_len - i) * sizeof(Elem));
             OP_ADD_MOVES(left_len - i);
         }
     } else {
         /* Copy smaller right run and merge right-to-left */
-        memcpy(buf, arr + pos2, right_len * sizeof(int));
+        memcpy(buf, arr + pos2, right_len * sizeof(Elem));
         OP_ADD_MOVES(right_len);
 
         size_t i = pos2;      /* exclusive end of unread left run */
@@ -89,7 +89,7 @@ void merge_buffered(int *arr, int *buf, size_t pos1, size_t pos2, size_t end) {
         }
 
         if (j > 0) {
-            memcpy(arr + pos1, buf, j * sizeof(int));
+            memcpy(arr + pos1, buf, j * sizeof(Elem));
             OP_ADD_MOVES(j);
         }
     }

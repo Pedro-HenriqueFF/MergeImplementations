@@ -29,7 +29,7 @@ typedef struct {
     size_t sweep_n;
 } BenchConfig;
 
-static void dataset_batch_adapter(int *batch, size_t n, size_t batch_count,
+static void dataset_batch_adapter(Elem *batch, size_t n, size_t batch_count,
                                   RngState *rng, const void *ctx) {
     Distribution dist = *(const Distribution *)ctx;
     fill_batch(batch, n, batch_count, dist, rng);
@@ -307,9 +307,9 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
     }
 
     const char *alloc_name = alloc_mode_name(cfg->alloc_mode);
-    printf("Benchmarking %zu variant(s) | Base: %s | Working set: %zu MB | Alloc: %s | Seeds: %d | Metric: median \xc2\xb1 IQR (ms)\n",
-           algo_count, algos[base_idx].name, cfg->working_set_mb,
-           alloc_name, cfg->num_seeds);
+    printf("Benchmarking %zu variant(s) | Elem: %s (%zu B) | Base: %s | Working set: %zu MB | Alloc: %s | Seeds: %d | Metric: median \xc2\xb1 IQR (ms)\n",
+           algo_count, ELEM_TYPE_NAME, sizeof(Elem), algos[base_idx].name,
+           cfg->working_set_mb, alloc_name, cfg->num_seeds);
     if (cfg->csv_path) {
         printf("Exporting full stats to: %s\n", cfg->csv_path);
     }
@@ -334,8 +334,8 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
         size_t batch_count = calc_batch_count(n, working_set_bytes);
         size_t batch_elems = batch_count * n;
 
-        int *base_batch = alloc_aligned64(batch_elems * sizeof(int));
-        int *work_batch = alloc_aligned64(batch_elems * sizeof(int));
+        Elem *base_batch = alloc_aligned64(batch_elems * sizeof(Elem));
+        Elem *work_batch = alloc_aligned64(batch_elems * sizeof(Elem));
         if (!base_batch || !work_batch) {
             fprintf(stderr, "Memory allocation failed for n=%zu (batch=%zu)\n", n, batch_count);
             free(base_batch);
@@ -465,8 +465,8 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
         return EXIT_FAILURE;
     }
 
-    printf("Counting operations for %zu variant(s) | Seeds: %d | Alloc: %s | Metric: median across seeds\n",
-           algo_count, cfg->num_seeds, alloc_mode_name(cfg->alloc_mode));
+    printf("Counting operations for %zu variant(s) | Elem: %s (%zu B) | Seeds: %d | Alloc: %s | Metric: median across seeds\n",
+           algo_count, ELEM_TYPE_NAME, sizeof(Elem), cfg->num_seeds, alloc_mode_name(cfg->alloc_mode));
     if (cfg->csv_path) {
         printf("Exporting operation counts to: %s\n", cfg->csv_path);
     }
@@ -485,8 +485,8 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
         size_t n = sizes[s];
         double dn = (double)n;
 
-        int *base_arr = alloc_aligned64(n * sizeof(int));
-        int *work_arr = alloc_aligned64(n * sizeof(int));
+        Elem *base_arr = alloc_aligned64(n * sizeof(Elem));
+        Elem *work_arr = alloc_aligned64(n * sizeof(Elem));
         if (!base_arr || !work_arr) {
             fprintf(stderr, "Memory allocation failed for n=%zu\n", n);
             free(base_arr);

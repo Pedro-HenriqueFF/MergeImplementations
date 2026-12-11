@@ -3,12 +3,17 @@
 #include <stdio.h>
 
 int main(void) {
-    int teste[] = {15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1};
+    Elem teste[15];
     size_t n = sizeof(teste) / sizeof(teste[0]);
+    for (size_t i = 0; i < n; i++) {
+        teste[i] = elem_make((ElemKey)(n - i), (uint64_t)i);
+    }
 
     mergesort_top_down(teste, n);
     print_array(teste, n);
 
-    printf("Sorted: %s\n", is_sorted(teste, n) ? "yes" : "no");
+    printf("Elem: %s (%zu B) | Sorted: %s\n",
+           ELEM_TYPE_NAME, sizeof(Elem),
+           is_sorted_stable(teste, n) ? "yes" : "no");
     return 0;
 }

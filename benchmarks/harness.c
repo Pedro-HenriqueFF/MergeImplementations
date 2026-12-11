@@ -16,18 +16,11 @@ typedef struct {
     uint64_t xr;
 } MultisetHash;
 
-static inline uint64_t mix64(uint64_t x) {
-    x += UINT64_C(0x9e3779b97f4a7c15);
-    x = (x ^ (x >> 30)) * UINT64_C(0xbf58476d1ce4e5b9);
-    x = (x ^ (x >> 27)) * UINT64_C(0x94d049bb133111eb);
-    return x ^ (x >> 31);
-}
-
-static MultisetHash multiset_hash(const int *arr, size_t count) {
+static MultisetHash multiset_hash(const Elem *arr, size_t count) {
     uint64_t sum = 0;
     uint64_t xr = 0;
     for (size_t i = 0; i < count; i++) {
-        uint64_t h = mix64((uint64_t)(uint32_t)arr[i]);
+        uint64_t h = elem_hash(&arr[i]);
         sum += h;
         xr ^= h;
     }
@@ -52,7 +45,7 @@ void *alloc_aligned64(size_t bytes) {
 }
 
 size_t calc_batch_count(size_t n, size_t working_set_bytes) {
-    size_t arr_bytes = n * sizeof(int);
+    size_t arr_bytes = n * sizeof(Elem);
     if (arr_bytes == 0 || working_set_bytes <= arr_bytes) {
         return 1;
     }
@@ -95,18 +88,18 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
                         bool stochastic, uint64_t case_id,
                         const char *case_label,
                         size_t n, size_t batch_count,
-                        int *base_batch, int *work_batch,
+                        Elem *base_batch, Elem *work_batch,
                         AllocMode alloc_mode,
                         int num_seeds, double *samples,
                         BenchStats *stats_out) {
     const size_t batch_elems = batch_count * n;
-    const size_t batch_bytes = batch_elems * sizeof(int);
+    const size_t batch_bytes = batch_elems * sizeof(Elem);
     MultisetHash expected_hash = { 0, 0 };
 
-    int *scratch = NULL;
+    Elem *scratch = NULL;
     if (alloc_mode == ALLOC_MODE_PREALLOC) {
         size_t scratch_elems = (n / 2 > 0) ? (n / 2) : 1;
-        size_t scratch_bytes = scratch_elems * sizeof(int);
+        size_t scratch_bytes = scratch_elems * sizeof(Elem);
         scratch = alloc_aligned64(scratch_bytes);
         if (!scratch) {
             fprintf(stderr, "ERROR: Failed to allocate scratch buffer (%zu bytes)\n",
@@ -132,7 +125,7 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
             fill_fn(base_batch, n, 1, &warmup_rng, fill_ctx);
         }
         for (size_t a = 0; a < algo_count; a++) {
-            memcpy(work_batch, base_batch, n * sizeof(int));
+            memcpy(work_batch, base_batch, n * sizeof(Elem));
             if (alloc_mode == ALLOC_MODE_PREALLOC) {
                 algos[a].fn_buf(work_batch, n, scratch);
             } else {
@@ -172,7 +165,7 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
             BenchClock end = bench_clock_now();
 
             for (size_t b = 0; b < batch_count; b++) {
-                if (!is_sorted(work_batch + b * n, n)) {
+                if (!is_sorted_stable(work_batch + b * n, n)) {
                     fprintf(stderr,
                             "ERROR: '%s' failed to sort '%s' (n=%zu, seed=%d, batch=%zu)\n",
                             algos[a].name, case_label, n, seed_idx, b);
@@ -208,20 +201,20 @@ void benchmark_count_case(const Algorithm *algos, size_t algo_count,
                           bool stochastic, uint64_t case_id,
                           const char *case_label,
                           size_t n,
-                          int *base_arr, int *work_arr,
+                          Elem *base_arr, Elem *work_arr,
                           AllocMode alloc_mode,
                           int num_seeds, OpCounts *samples,
                           OpCounts *medians_out) {
-    const size_t arr_bytes = n * sizeof(int);
+    const size_t arr_bytes = n * sizeof(Elem);
     MultisetHash expected_hash = {0, 0};
 
-    int *scratch = NULL;
+    Elem *scratch = NULL;
     if (alloc_mode == ALLOC_MODE_PREALLOC) {
         size_t scratch_elems = (n / 2 > 0) ? (n / 2) : 1;
-        scratch = alloc_aligned64(scratch_elems * sizeof(int));
+        scratch = alloc_aligned64(scratch_elems * sizeof(Elem));
         if (!scratch) {
             fprintf(stderr, "ERROR: Failed to allocate scratch buffer (%zu bytes)\n",
-                    scratch_elems * sizeof(int));
+                    scratch_elems * sizeof(Elem));
             exit(EXIT_FAILURE);
         }
     }
@@ -248,7 +241,7 @@ void benchmark_count_case(const Algorithm *algos, size_t algo_count,
             }
             OpCounts c = op_counts_get();
 
-            if (!is_sorted(work_arr, n)) {
+            if (!is_sorted_stable(work_arr, n)) {
                 fprintf(stderr,
                         "ERROR: '%s' failed to sort '%s' (n=%zu, seed=%d)\n",
                         algos[a].name, case_label, n, seed_idx);

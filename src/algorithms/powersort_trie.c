@@ -16,7 +16,7 @@ static inline uint64_t node_index(uint64_t inv, uint64_t s1, uint64_t s2) {
     return (s1 + s2) * inv;
 }
 
-static void powersort_trie_core(int *arr, size_t n, int *buf, size_t s1, size_t e1) {
+static void powersort_trie_core(Elem *arr, size_t n, Elem *buf, size_t s1, size_t e1) {
     Run stack[MAX_RUN_STACK];
     size_t top = 0;
     //size_t k = (size_t)(64 - __builtin_clzll((unsigned long long)(n - 1)));
@@ -54,7 +54,7 @@ static void powersort_trie_core(int *arr, size_t n, int *buf, size_t s1, size_t 
     }
 }
 
-void mergesort_powersort_trie(int *arr, size_t n) {
+void mergesort_powersort_trie(Elem *arr, size_t n) {
     if (arr == NULL || n <= 1) return;
 
     /* 64-bit shifted division overflows / collides above n = 2^32;
@@ -69,7 +69,7 @@ void mergesort_powersort_trie(int *arr, size_t n) {
     size_t e1 = next_run(arr, s1, n, &reversed);
     if (e1 + 1 >= n) return;
 
-    int *buf = malloc((n / 2) * sizeof(int));
+    Elem *buf = malloc((n / 2) * sizeof(Elem));
     if (buf == NULL) {
         if (reversed) reverse_range(arr, s1, e1);
         return;
@@ -79,7 +79,7 @@ void mergesort_powersort_trie(int *arr, size_t n) {
     free(buf);
 }
 
-void mergesort_powersort_trie_buf(int *arr, size_t n, int *buf) {
+void mergesort_powersort_trie_buf(Elem *arr, size_t n, Elem *buf) {
     if (arr == NULL || n <= 1) return;
 
     /* 64-bit shifted division overflows / collides above n = 2^32;

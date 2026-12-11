@@ -9,7 +9,7 @@
 
 #define ARRAY_LEN(arr) (sizeof(arr) / sizeof((arr)[0]))
 
-typedef void (*SweepFillFn)(int *batch, size_t n, size_t batch_count,
+typedef void (*SweepFillFn)(Elem *batch, size_t n, size_t batch_count,
                             RngState *rng, double param);
 typedef bool (*SweepStochasticFn)(double param);
 
@@ -28,44 +28,45 @@ typedef struct {
     double param;
 } SweepFillCtx;
 
-static void sweep_batch_adapter(int *batch, size_t n, size_t batch_count,
+static void sweep_batch_adapter(Elem *batch, size_t n, size_t batch_count,
                                 RngState *rng, const void *ctx) {
     const SweepFillCtx *sctx = (const SweepFillCtx *)ctx;
     sctx->fn(batch, n, batch_count, rng, sctx->param);
 }
 
 /* 1. Nearly sorted with varying swap percentage */
-static void fill_batch_swap_pct(int *batch, size_t n, size_t batch_count,
+static void fill_batch_swap_pct(Elem *batch, size_t n, size_t batch_count,
                                 RngState *rng, double swap_pct) {
     long long raw = llround((swap_pct / 100.0) * (double)n);
     size_t swaps = (raw > 0) ? (size_t)raw : 0;
 
     for (size_t b = 0; b < batch_count; b++) {
-        int *arr = batch + b * n;
+        Elem *arr = batch + b * n;
         for (size_t i = 0; i < n; i++) {
-            arr[i] = (int)i;
+            arr[i] = elem_make((int)i, (uint64_t)i);
         }
         if (n > 1) {
             for (size_t s = 0; s < swaps; s++) {
                 size_t a = rng_bounded(rng, n);
                 size_t c = rng_bounded(rng, n);
-                int tmp = arr[a];
+                Elem tmp = arr[a];
                 arr[a] = arr[c];
                 arr[c] = tmp;
             }
         }
+        elem_stamp_orig_idx(arr, n);
     }
 }
 
 /* 2. Block-sorted (k-sorted) with varying block size k */
-static void fill_batch_k_sorted(int *batch, size_t n, size_t batch_count,
+static void fill_batch_k_sorted(Elem *batch, size_t n, size_t batch_count,
                                 RngState *rng, double k_val) {
     size_t k = (k_val >= 1.0) ? (size_t)llround(k_val) : 1;
 
     for (size_t b = 0; b < batch_count; b++) {
-        int *arr = batch + b * n;
+        Elem *arr = batch + b * n;
         for (size_t i = 0; i < n; i++) {
-            arr[i] = (int)i;
+            arr[i] = elem_make((int)i, (uint64_t)i);
         }
         if (k <= 1) {
             continue;
@@ -74,16 +75,17 @@ static void fill_batch_k_sorted(int *batch, size_t n, size_t batch_count,
             size_t end = (start + k < n) ? (start + k) : n;
             for (size_t i = end - 1; i > start; i--) {
                 size_t j = start + rng_bounded(rng, i - start + 1);
-                int tmp = arr[i];
+                Elem tmp = arr[i];
                 arr[i] = arr[j];
                 arr[j] = tmp;
             }
         }
+        elem_stamp_orig_idx(arr, n);
     }
 }
 
 /* 3. R strictly ascending runs with exponentially distributed (skewed) lengths */
-static void fill_batch_skewed_runs(int *batch, size_t n, size_t batch_count,
+static void fill_batch_skewed_runs(Elem *batch, size_t n, size_t batch_count,
                                    RngState *rng, double run_count_val) {
     if (n == 0) {
         return;
@@ -103,7 +105,7 @@ static void fill_batch_skewed_runs(int *batch, size_t n, size_t batch_count,
     const size_t extra = n - r_count;
 
     for (size_t b = 0; b < batch_count; b++) {
-        int *arr = batch + b * n;
+        Elem *arr = batch + b * n;
         double total_w = 0.0;
 
         for (size_t r = 0; r < r_count; r++) {
@@ -140,7 +142,7 @@ static void fill_batch_skewed_runs(int *batch, size_t n, size_t batch_count,
                 uint64_t lo = ((uint64_t)i * (uint64_t)n) / (uint64_t)len;
                 uint64_t hi = ((uint64_t)(i + 1) * (uint64_t)n) / (uint64_t)len;
                 uint64_t span = (hi > lo) ? (hi - lo) : 1;
-                arr[pos + i] = (int)(lo + rng_bounded(rng, (size_t)span));
+                arr[pos + i] = elem_make((int)(lo + rng_bounded(rng, (size_t)span)), (uint64_t)(pos + i));
             }
             pos += len;
         }
@@ -150,20 +152,20 @@ static void fill_batch_skewed_runs(int *batch, size_t n, size_t batch_count,
 }
 
 /* 4. Uniform random integers with U distinct values */
-static void fill_batch_unique_vals(int *batch, size_t n, size_t batch_count,
+static void fill_batch_unique_vals(Elem *batch, size_t n, size_t batch_count,
                                    RngState *rng, double unique_val) {
     size_t u = (unique_val >= 1.0) ? (size_t)llround(unique_val) : 1;
 
     for (size_t b = 0; b < batch_count; b++) {
-        int *arr = batch + b * n;
+        Elem *arr = batch + b * n;
         for (size_t i = 0; i < n; i++) {
-            arr[i] = (int)rng_bounded(rng, u);
+            arr[i] = elem_make((int)rng_bounded(rng, u), (uint64_t)i);
         }
     }
 }
 
 /* 5. Sorted prefix + random unsorted tail (% of array) */
-static void fill_batch_sorted_tail(int *batch, size_t n, size_t batch_count,
+static void fill_batch_sorted_tail(Elem *batch, size_t n, size_t batch_count,
                                    RngState *rng, double tail_pct) {
     long long raw = llround((tail_pct / 100.0) * (double)n);
     size_t tail = (raw > 0) ? (size_t)raw : 0;
@@ -173,12 +175,12 @@ static void fill_batch_sorted_tail(int *batch, size_t n, size_t batch_count,
     size_t prefix = n - tail;
 
     for (size_t b = 0; b < batch_count; b++) {
-        int *arr = batch + b * n;
+        Elem *arr = batch + b * n;
         for (size_t i = 0; i < prefix; i++) {
-            arr[i] = (int)i;
+            arr[i] = elem_make((int)i, (uint64_t)i);
         }
         for (size_t i = prefix; i < n; i++) {
-            arr[i] = (n > 0) ? (int)rng_bounded(rng, n) : 0;
+            arr[i] = elem_make((int)rng_bounded(rng, n), (uint64_t)i);
         }
     }
 }
@@ -308,8 +310,8 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
         }
     }
 
-    int *base_batch = alloc_aligned64(batch_elems * sizeof(int));
-    int *work_batch = alloc_aligned64(batch_elems * sizeof(int));
+    Elem *base_batch = alloc_aligned64(batch_elems * sizeof(Elem));
+    Elem *work_batch = alloc_aligned64(batch_elems * sizeof(Elem));
     double *samples = malloc(algo_count * (size_t)num_seeds * sizeof(double));
     BenchStats *stats = malloc(algo_count * sizeof(BenchStats));
 
@@ -326,9 +328,9 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
     }
 
     const char *alloc_name = alloc_mode_name(alloc_mode);
-    printf("Parameter Sweep: %s | n=%zu | Batch=%zu | Base: %s | Working set: %zu MB | Alloc: %s | Seeds: %d | Metric: median \xc2\xb1 IQR (ms)\n",
-           sweep_name, n, batch_count, algos[base_idx].name, working_set_mb,
-           alloc_name, num_seeds);
+    printf("Parameter Sweep: %s | Elem: %s (%zu B) | n=%zu | Batch=%zu | Base: %s | Working set: %zu MB | Alloc: %s | Seeds: %d | Metric: median \xc2\xb1 IQR (ms)\n",
+           sweep_name, ELEM_TYPE_NAME, sizeof(Elem), n, batch_count,
+           algos[base_idx].name, working_set_mb, alloc_name, num_seeds);
     if (csv_path) {
         printf("Exporting sweep stats to: %s\n", csv_path);
     }
@@ -462,8 +464,8 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
         }
     }
 
-    int *base_arr = alloc_aligned64(n * sizeof(int));
-    int *work_arr = alloc_aligned64(n * sizeof(int));
+    Elem *base_arr = alloc_aligned64(n * sizeof(Elem));
+    Elem *work_arr = alloc_aligned64(n * sizeof(Elem));
     OpCounts *samples = malloc(algo_count * (size_t)num_seeds * sizeof(OpCounts));
     OpCounts *medians = malloc(algo_count * sizeof(OpCounts));
     if (!base_arr || !work_arr || !samples || !medians) {
@@ -477,8 +479,8 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
         return EXIT_FAILURE;
     }
 
-    printf("Parameter Sweep (Op Counts): %s | n=%zu | Seeds: %d | Alloc: %s | Metric: median across seeds\n",
-           sweep_name, n, num_seeds, alloc_mode_name(alloc_mode));
+    printf("Parameter Sweep (Op Counts): %s | Elem: %s (%zu B) | n=%zu | Seeds: %d | Alloc: %s | Metric: median across seeds\n",
+           sweep_name, ELEM_TYPE_NAME, sizeof(Elem), n, num_seeds, alloc_mode_name(alloc_mode));
     if (csv_path) {
         printf("Exporting sweep op counts to: %s\n", csv_path);
     }

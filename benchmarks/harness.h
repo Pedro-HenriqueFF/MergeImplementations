@@ -20,7 +20,7 @@ typedef struct {
     sort_buf_fn fn_buf;
 } Algorithm;
 
-typedef void (*BatchFillFn)(int *batch, size_t n, size_t batch_count,
+typedef void (*BatchFillFn)(Elem *batch, size_t n, size_t batch_count,
                             RngState *rng, const void *ctx);
 
 const char *alloc_mode_name(AllocMode mode);
@@ -33,7 +33,7 @@ void benchmark_count_case(const Algorithm *algos, size_t algo_count,
                           bool stochastic, uint64_t case_id,
                           const char *case_label,
                           size_t n,
-                          int *base_arr, int *work_arr,
+                          Elem *base_arr, Elem *work_arr,
                           AllocMode alloc_mode,
                           int num_seeds, OpCounts *samples,
                           OpCounts *medians_out);
@@ -43,7 +43,7 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
                         bool stochastic, uint64_t case_id,
                         const char *case_label,
                         size_t n, size_t batch_count,
-                        int *base_batch, int *work_batch,
+                        Elem *base_batch, Elem *work_batch,
                         AllocMode alloc_mode,
                         int num_seeds, double *samples,
                         BenchStats *stats_out);

@@ -1,6 +1,8 @@
+#include "element.h"
 #include "mergesort.h"
 #include "utils.h"
 
+#include <inttypes.h>
 #include <limits.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -10,11 +12,9 @@
 
 #define ARRAY_LEN(arr) (sizeof(arr) / sizeof((arr)[0]))
 
-static const int CANARY_LO  = 0x5A5A5A5A;
-static const int CANARY_HI  = -0x5A5A5A5B;
-static const int BUF_POISON = 0x3C3C3C3C;
-
-typedef void (*SortFn)(int *arr, size_t n);
+#define CANARY_LO_TAG  UINT32_C(0x5A5A5A5A)
+#define CANARY_HI_TAG  UINT32_C(0xA5A5A5A5)
+#define BUF_POISON_TAG UINT32_C(0x3C3C3C3C)
 
 typedef struct {
     const char *name;
@@ -43,117 +43,148 @@ static uint64_t splitmix64_next(uint64_t *state) {
     return z ^ (z >> 31);
 }
 
-static int rand_int_full(uint64_t *rng) {
-    uint32_t bits = (uint32_t)(splitmix64_next(rng) >> 32);
-    int val;
+static ElemKey rand_key_full(uint64_t *rng) {
+    uint64_t raw = splitmix64_next(rng);
+#if ELEM_HAS_ORIG_IDX
+    int64_t val;
+    memcpy(&val, &raw, sizeof(val));
+    return val;
+#else
+    uint32_t bits = (uint32_t)(raw >> 32);
+    int32_t val;
     memcpy(&val, &bits, sizeof(val));
     return val;
+#endif
 }
 
 static size_t rand_bounded(uint64_t *rng, size_t bound) {
     return (bound == 0) ? 0 : (size_t)(splitmix64_next(rng) % (uint64_t)bound);
 }
 
-/* Overflow-safe comparator for qsort reference (safe for INT_MIN / INT_MAX). */
-static int cmp_int_ref(const void *a, const void *b) {
-    int va = *(const int *)a;
-    int vb = *(const int *)b;
-    return (va > vb) - (va < vb);
+/* Overflow-safe comparator for qsort reference.
+ * For pair64/record64, breaks ties by orig_idx to produce the unique stable order. */
+static int cmp_elem_ref(const void *a, const void *b) {
+    const Elem *ea = (const Elem *)a;
+    const Elem *eb = (const Elem *)b;
+    ElemKey ka = ELEM_KEY(*ea);
+    ElemKey kb = ELEM_KEY(*eb);
+    if (ka != kb) {
+        return (ka > kb) - (ka < kb);
+    }
+#if ELEM_HAS_ORIG_IDX
+    return (ea->orig_idx > eb->orig_idx) - (ea->orig_idx < eb->orig_idx);
+#else
+    return 0;
+#endif
 }
 
 static void verify_one_run(const char *algo_name, const char *mode_tag,
-                           const char *case_name, const int *expected,
-                           size_t n, const int *guarded,
-                           const int *buf_guarded, size_t buf_len) {
-    const int *arr = guarded + 1;
+                           const char *case_name, const Elem *expected,
+                           size_t n, const Elem *guarded,
+                           const Elem *buf_guarded, size_t buf_len) {
+    const Elem canary_lo = elem_make_pattern(CANARY_LO_TAG);
+    const Elem canary_hi = elem_make_pattern(CANARY_HI_TAG);
+    const Elem *arr = guarded + 1;
     bool ok = true;
 
-    if (guarded[0] != CANARY_LO) {
+    if (!elem_equal(&guarded[0], &canary_lo)) {
         fprintf(stderr, "FAIL [%s:%s] %s (n=%zu): underflow write before arr[0]\n",
                 algo_name, mode_tag, case_name, n);
         ok = false;
     }
-    if (guarded[n + 1] != CANARY_HI) {
+    if (!elem_equal(&guarded[n + 1], &canary_hi)) {
         fprintf(stderr, "FAIL [%s:%s] %s (n=%zu): overflow write past arr[n-1]\n",
                 algo_name, mode_tag, case_name, n);
         ok = false;
     }
     if (buf_guarded != NULL) {
-        if (buf_guarded[0] != CANARY_LO) {
+        if (!elem_equal(&buf_guarded[0], &canary_lo)) {
             fprintf(stderr, "FAIL [%s:%s] %s (n=%zu): scratch underflow before buf[0]\n",
                     algo_name, mode_tag, case_name, n);
             ok = false;
         }
-        if (buf_guarded[buf_len + 1] != CANARY_HI) {
+        if (!elem_equal(&buf_guarded[buf_len + 1], &canary_hi)) {
             fprintf(stderr, "FAIL [%s:%s] %s (n=%zu): scratch overflow past buf[%zu]\n",
                     algo_name, mode_tag, case_name, n, buf_len);
             ok = false;
         }
     }
-    if (ok && !is_sorted(arr, n)) {
-        fprintf(stderr, "FAIL [%s:%s] %s (n=%zu): output is not sorted\n",
+    if (ok && !is_sorted_stable(arr, n)) {
+        fprintf(stderr, "FAIL [%s:%s] %s (n=%zu): output is not stably sorted\n",
                 algo_name, mode_tag, case_name, n);
         ok = false;
     }
-    if (ok && n > 0 && memcmp(arr, expected, n * sizeof(int)) != 0) {
+    if (ok && n > 0 && memcmp(arr, expected, n * sizeof(Elem)) != 0) {
         size_t bad = 0;
-        while (bad < n && arr[bad] == expected[bad]) {
+        while (bad < n && elem_equal(&arr[bad], &expected[bad])) {
             bad++;
         }
         fprintf(stderr,
-                "FAIL [%s:%s] %s (n=%zu): multiset mismatch at idx %zu (got %d, expected %d)\n",
-                algo_name, mode_tag, case_name, n, bad, arr[bad], expected[bad]);
+                "FAIL [%s:%s] %s (n=%zu): mismatch at idx %zu (got key=%" PRId64 ", expected key=%" PRId64 ")\n",
+                algo_name, mode_tag, case_name, n, bad,
+                (int64_t)ELEM_KEY(arr[bad]), (int64_t)ELEM_KEY(expected[bad]));
         ok = false;
     }
 
     if (!ok) g_checks_failed++;
 }
 
-/* Verifies all algorithms against one input case using canaries + qsort reference. */
-static void verify_all_algos(const char *case_name, const int *input, size_t n) {
-    int *expected = NULL;
+/* Verifies all algorithms against one input case using canaries + stable qsort reference. */
+static void verify_all_algos(const char *case_name, const Elem *input, size_t n) {
+    Elem *stamped = NULL;
+    Elem *expected = NULL;
     if (n > 0) {
-        expected = malloc(n * sizeof(int));
-        if (!expected) {
-            fprintf(stderr, "OOM allocating expected buffer (n=%zu)\n", n);
+        stamped = malloc(n * sizeof(Elem));
+        expected = malloc(n * sizeof(Elem));
+        if (!stamped || !expected) {
+            fprintf(stderr, "OOM allocating reference buffers (n=%zu)\n", n);
+            free(stamped);
+            free(expected);
             exit(EXIT_FAILURE);
         }
-        memcpy(expected, input, n * sizeof(int));
-        if (n > 1) qsort(expected, n, sizeof(int), cmp_int_ref);
+        memcpy(stamped, input, n * sizeof(Elem));
+        elem_stamp_orig_idx(stamped, n);
+        memcpy(expected, stamped, n * sizeof(Elem));
+        if (n > 1) qsort(expected, n, sizeof(Elem), cmp_elem_ref);
     }
 
     size_t buf_len = n / 2;
-    int *guarded = malloc((n + 2) * sizeof(int));
-    int *buf_guarded = malloc((buf_len + 2) * sizeof(int));
+    Elem *guarded = malloc((n + 2) * sizeof(Elem));
+    Elem *buf_guarded = malloc((buf_len + 2) * sizeof(Elem));
     if (!guarded || !buf_guarded) {
         fprintf(stderr, "OOM allocating guarded buffers (n=%zu)\n", n);
         free(guarded);
         free(buf_guarded);
+        free(stamped);
         free(expected);
         exit(EXIT_FAILURE);
     }
 
+    const Elem canary_lo = elem_make_pattern(CANARY_LO_TAG);
+    const Elem canary_hi = elem_make_pattern(CANARY_HI_TAG);
+    const Elem poison = elem_make_pattern(BUF_POISON_TAG);
+
     for (size_t a = 0; a < ARRAY_LEN(ALGOS); a++) {
         /* 1. Public self-allocating wrapper */
-        guarded[0] = CANARY_LO;
-        guarded[n + 1] = CANARY_HI;
-        if (n > 0) memcpy(guarded + 1, input, n * sizeof(int));
+        guarded[0] = canary_lo;
+        guarded[n + 1] = canary_hi;
+        if (n > 0) memcpy(guarded + 1, stamped, n * sizeof(Elem));
 
         ALGOS[a].fn(guarded + 1, n);
         g_checks_run++;
         verify_one_run(ALGOS[a].name, "internal", case_name, expected, n,
                        guarded, NULL, 0);
-        
-        /* 2. Caller-buffered entry point with canary-guarded, poisoned scratch */
-        guarded[0] = CANARY_LO;
-        guarded[n + 1] = CANARY_HI;
-        if (n > 0) memcpy(guarded + 1, input, n * sizeof(int));
 
-        buf_guarded[0] = CANARY_LO;
+        /* 2. Caller-buffered entry point with canary-guarded, poisoned scratch */
+        guarded[0] = canary_lo;
+        guarded[n + 1] = canary_hi;
+        if (n > 0) memcpy(guarded + 1, stamped, n * sizeof(Elem));
+
+        buf_guarded[0] = canary_lo;
         for (size_t i = 0; i < buf_len; i++) {
-            buf_guarded[i + 1] = BUF_POISON;
+            buf_guarded[i + 1] = poison;
         }
-        buf_guarded[buf_len + 1] = CANARY_HI;
+        buf_guarded[buf_len + 1] = canary_hi;
 
         ALGOS[a].fn_buf(guarded + 1, n, (buf_len > 0) ? (buf_guarded + 1) : NULL);
         g_checks_run++;
@@ -163,6 +194,7 @@ static void verify_all_algos(const char *case_name, const int *input, size_t n) 
 
     free(buf_guarded);
     free(guarded);
+    free(stamped);
     free(expected);
 }
 
@@ -175,22 +207,22 @@ static void test_null_and_trivial(void) {
         ALGOS[a].fn_buf(NULL, 10, NULL);
 
         /* Passing NULL scratch on a multi-run array must safely no-op without UB. */
-        int probe[30];
+        Elem probe[30];
         for (size_t i = 0; i < 30; i++) {
-            probe[i] = (int)((i % 2 == 0) ? (30 - i) : i);
+            probe[i] = elem_make((ElemKey)((i % 2 == 0) ? (30 - i) : i), (uint64_t)i);
         }
         ALGOS[a].fn_buf(probe, 30, NULL);
         g_checks_run += 5;
     }
 
-    int dummy = 42;
+    Elem dummy = elem_make(42, 0);
     verify_all_algos("empty", &dummy, 0);
     verify_all_algos("single", &dummy, 1);
 
-    int two_sorted[]   = {1, 2};
-    int two_reversed[] = {2, 1};
-    int two_equal[]    = {7, 7};
-    int two_extremes[] = {INT_MAX, INT_MIN};
+    Elem two_sorted[2]   = {elem_make(1, 0), elem_make(2, 1)};
+    Elem two_reversed[2] = {elem_make(2, 0), elem_make(1, 1)};
+    Elem two_equal[2]    = {elem_make(7, 0), elem_make(7, 1)};
+    Elem two_extremes[2] = {elem_make(ELEM_KEY_MAX, 0), elem_make(ELEM_KEY_MIN, 1)};
     verify_all_algos("two_sorted", two_sorted, 2);
     verify_all_algos("two_reversed", two_reversed, 2);
     verify_all_algos("two_equal", two_equal, 2);
@@ -198,13 +230,13 @@ static void test_null_and_trivial(void) {
 }
 
 /* 2. Exhaustive permutations for n = 1..5 */
-static void permute_and_test(int *arr, size_t n, size_t pos) {
+static void permute_and_test(Elem *arr, size_t n, size_t pos) {
     if (pos == n) {
         verify_all_algos("exhaustive_perm", arr, n);
         return;
     }
     for (size_t i = pos; i < n; i++) {
-        int tmp = arr[pos];
+        Elem tmp = arr[pos];
         arr[pos] = arr[i];
         arr[i] = tmp;
 
@@ -219,28 +251,28 @@ static void permute_and_test(int *arr, size_t n, size_t pos) {
 static void test_exhaustive_small(void) {
     /* All permutations of lengths 1..5 (153 cases) */
     for (size_t n = 1; n <= 5; n++) {
-        int arr[5];
+        Elem arr[5];
         for (size_t i = 0; i < n; i++) {
-            arr[i] = (int)i;
+            arr[i] = elem_make((ElemKey)i, (uint64_t)i);
         }
         permute_and_test(arr, n, 0);
     }
 
     /* All 2^6 = 64 binary sequences of length 6 */
     for (unsigned mask = 0; mask < (1U << 6); mask++) {
-        int arr[6];
+        Elem arr[6];
         for (size_t i = 0; i < 6; i++) {
-            arr[i] = (int)((mask >> i) & 1U);
+            arr[i] = elem_make((ElemKey)((mask >> i) & 1U), (uint64_t)i);
         }
         verify_all_algos("all_binary_6", arr, 6);
     }
 
     /* All 3^4 = 81 ternary sequences of length 4 (stresses equal + reversal runs) */
     for (unsigned code = 0; code < 81U; code++) {
-        int arr[4];
+        Elem arr[4];
         unsigned x = code;
         for (size_t i = 0; i < 4; i++) {
-            arr[i] = (int)(x % 3U) - 1;
+            arr[i] = elem_make((ElemKey)((int)(x % 3U) - 1), (uint64_t)i);
             x /= 3U;
         }
         verify_all_algos("all_ternary_4", arr, 4);
@@ -260,53 +292,60 @@ static void test_structured_patterns(void) {
 
     for (size_t s = 0; s < ARRAY_LEN(sizes); s++) {
         size_t n = sizes[s];
-        int *arr = malloc(n * sizeof(int));
+        Elem *arr = malloc(n * sizeof(Elem));
         if (!arr) {
             fprintf(stderr, "OOM in test_structured_patterns\n");
             exit(EXIT_FAILURE);
         }
 
         /* Sorted */
-        for (size_t i = 0; i < n; i++) arr[i] = (int)i;
+        for (size_t i = 0; i < n; i++) arr[i] = elem_make((ElemKey)i, (uint64_t)i);
         verify_all_algos("sorted", arr, n);
 
         /* Strictly reversed */
-        for (size_t i = 0; i < n; i++) arr[i] = (int)(n - i);
+        for (size_t i = 0; i < n; i++) arr[i] = elem_make((ElemKey)(n - i), (uint64_t)i);
         verify_all_algos("reversed", arr, n);
 
         /* All equal */
-        for (size_t i = 0; i < n; i++) arr[i] = -12345;
+        for (size_t i = 0; i < n; i++) arr[i] = elem_make(-12345, (uint64_t)i);
         verify_all_algos("all_equal", arr, n);
 
         /* Alternating extremes */
-        for (size_t i = 0; i < n; i++) arr[i] = (i % 2 == 0) ? INT_MAX : INT_MIN;
+        for (size_t i = 0; i < n; i++) {
+            arr[i] = elem_make((i % 2 == 0) ? ELEM_KEY_MAX : ELEM_KEY_MIN, (uint64_t)i);
+        }
         verify_all_algos("alt_extremes", arr, n);
 
         /* Plateau-drop pattern (tests strictly decreasing vs non-decreasing runs) */
         for (size_t i = 0; i < n; i++) {
             size_t m = i % 6;
-            arr[i] = (m < 2) ? 5 : (m < 4) ? 5 - (int)(m - 1) : 1;
+            ElemKey k = (m < 2) ? 5 : (m < 4) ? (ElemKey)(5 - (int)(m - 1)) : 1;
+            arr[i] = elem_make(k, (uint64_t)i);
         }
         verify_all_algos("plateau_drop", arr, n);
 
         /* Ascending sawtooth */
         size_t period = (n >= 10) ? (n / 7) : 2;
-        for (size_t i = 0; i < n; i++) arr[i] = (int)(i % period);
+        for (size_t i = 0; i < n; i++) arr[i] = elem_make((ElemKey)(i % period), (uint64_t)i);
         verify_all_algos("sawtooth_asc", arr, n);
 
         /* Descending sawtooth */
-        for (size_t i = 0; i < n; i++) arr[i] = (int)(period - (i % period));
+        for (size_t i = 0; i < n; i++) {
+            arr[i] = elem_make((ElemKey)(period - (i % period)), (uint64_t)i);
+        }
         verify_all_algos("sawtooth_desc", arr, n);
 
         /* Organ pipe */
         size_t half = n / 2;
-        for (size_t i = 0; i < half; i++) arr[i] = (int)i;
-        for (size_t i = half; i < n; i++) arr[i] = (int)(n - 1 - i);
+        for (size_t i = 0; i < half; i++) arr[i] = elem_make((ElemKey)i, (uint64_t)i);
+        for (size_t i = half; i < n; i++) {
+            arr[i] = elem_make((ElemKey)(n - 1 - i), (uint64_t)i);
+        }
         verify_all_algos("organ_pipe", arr, n);
 
         /* Rotated */
         size_t rot = n / 3;
-        for (size_t i = 0; i < n; i++) arr[i] = (int)((i + rot) % n);
+        for (size_t i = 0; i < n; i++) arr[i] = elem_make((ElemKey)((i + rot) % n), (uint64_t)i);
         verify_all_algos("rotated", arr, n);
 
         free(arr);
@@ -316,7 +355,7 @@ static void test_structured_patterns(void) {
 /* 4. Adversarial alternating short/long runs to exercise deep Powersort stacks */
 static void test_skewed_run_stacks(void) {
     const size_t n = 10000;
-    int *arr = malloc(n * sizeof(int));
+    Elem *arr = malloc(n * sizeof(Elem));
     if (!arr) {
         fprintf(stderr, "OOM in test_skewed_run_stacks\n");
         exit(EXIT_FAILURE);
@@ -336,12 +375,12 @@ static void test_skewed_run_stacks(void) {
         if (run_id % 3 == 0) {
             /* Strictly descending run */
             for (size_t i = 0; i < len; i++) {
-                arr[pos + i] = (int)(n - i * 2);
+                arr[pos + i] = elem_make((ElemKey)(n - i * 2), (uint64_t)(pos + i));
             }
         } else {
             /* Non-decreasing run */
             for (size_t i = 0; i < len; i++) {
-                arr[pos + i] = (int)(i * 2);
+                arr[pos + i] = elem_make((ElemKey)(i * 2), (uint64_t)(pos + i));
             }
         }
 
@@ -365,7 +404,7 @@ static void test_random_fuzz(void) {
     /* 60 random small/medium sizes (0..512) */
     for (int trial = 0; trial < 60; trial++) {
         size_t n = rand_bounded(&rng, 513);
-        int *arr = (n > 0) ? malloc(n * sizeof(int)) : NULL;
+        Elem *arr = (n > 0) ? malloc(n * sizeof(Elem)) : NULL;
         if (n > 0 && !arr) {
             fprintf(stderr, "OOM in test_random_fuzz\n");
             exit(EXIT_FAILURE);
@@ -373,16 +412,21 @@ static void test_random_fuzz(void) {
 
         int mode = trial % 4;
         for (size_t i = 0; i < n; i++) {
+            ElemKey k;
             if (mode == 0) {
-                arr[i] = rand_int_full(&rng);
+                k = rand_key_full(&rng);
             } else if (mode == 1) {
-                arr[i] = (int)rand_bounded(&rng, 3) - 1;
+                k = (ElemKey)((int)rand_bounded(&rng, 3) - 1);
             } else if (mode == 2) {
-                arr[i] = (int)rand_bounded(&rng, 16);
+                k = (ElemKey)rand_bounded(&rng, 16);
             } else {
-                const int extremes[] = {INT_MIN, INT_MIN + 1, -1, 0, 1, INT_MAX - 1, INT_MAX};
-                arr[i] = extremes[rand_bounded(&rng, ARRAY_LEN(extremes))];
+                const ElemKey extremes[] = {
+                    ELEM_KEY_MIN, ELEM_KEY_MIN + 1, -1, 0, 1,
+                    ELEM_KEY_MAX - 1, ELEM_KEY_MAX
+                };
+                k = extremes[rand_bounded(&rng, ARRAY_LEN(extremes))];
             }
+            arr[i] = elem_make(k, (uint64_t)i);
         }
 
         verify_all_algos("random_small_fuzz", arr, n);
@@ -393,19 +437,19 @@ static void test_random_fuzz(void) {
     const size_t large_sizes[] = {10000, 32768, 50003, 65535, 65536, 65537};
     for (size_t s = 0; s < ARRAY_LEN(large_sizes); s++) {
         size_t n = large_sizes[s];
-        int *arr = malloc(n * sizeof(int));
+        Elem *arr = malloc(n * sizeof(Elem));
         if (!arr) {
             fprintf(stderr, "OOM in large fuzz\n");
             exit(EXIT_FAILURE);
         }
 
         for (size_t i = 0; i < n; i++) {
-            arr[i] = rand_int_full(&rng);
+            arr[i] = elem_make(rand_key_full(&rng), (uint64_t)i);
         }
         verify_all_algos("random_large_full", arr, n);
 
         for (size_t i = 0; i < n; i++) {
-            arr[i] = (int)rand_bounded(&rng, 10);
+            arr[i] = elem_make((ElemKey)rand_bounded(&rng, 10), (uint64_t)i);
         }
         verify_all_algos("random_large_dups", arr, n);
 
@@ -414,7 +458,9 @@ static void test_random_fuzz(void) {
 }
 
 int main(void) {
-    printf("Running unit tests for %zu mergesort variants...\n", ARRAY_LEN(ALGOS));
+    printf("Running unit tests for %zu mergesort variants [elem=%s, %zu B, stability=%s]...\n",
+           ARRAY_LEN(ALGOS), ELEM_TYPE_NAME, sizeof(Elem),
+           ELEM_HAS_ORIG_IDX ? "verified" : "n/a");
 
     test_null_and_trivial();
     test_exhaustive_small();

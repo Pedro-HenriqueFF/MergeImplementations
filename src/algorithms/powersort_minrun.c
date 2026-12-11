@@ -9,7 +9,7 @@ typedef struct {
     int power;
 } Run;
 
-static void powersort_minrun_core(int *arr, size_t n, int *buf, size_t s1, size_t e1) {
+static void powersort_minrun_core(Elem *arr, size_t n, Elem *buf, size_t s1, size_t e1) {
     e1 = extend_run(arr, s1, e1, n);
 
     Run stack[MAX_RUN_STACK];
@@ -42,7 +42,7 @@ static void powersort_minrun_core(int *arr, size_t n, int *buf, size_t s1, size_
     }
 }
 
-void mergesort_powersort_minrun(int *arr, size_t n) {
+void mergesort_powersort_minrun(Elem *arr, size_t n) {
     if (arr == NULL || n <= 1) return;
 
     size_t s1 = 0;
@@ -55,7 +55,7 @@ void mergesort_powersort_minrun(int *arr, size_t n) {
         return;
     }
 
-    int *buf = malloc((n / 2) * sizeof(int));
+    Elem *buf = malloc((n / 2) * sizeof(Elem));
     if (buf == NULL) {
         if (reversed) reverse_range(arr, s1, e1);
         return;
@@ -65,7 +65,7 @@ void mergesort_powersort_minrun(int *arr, size_t n) {
     free(buf);
 }
 
-void mergesort_powersort_minrun_buf(int *arr, size_t n, int *buf) {
+void mergesort_powersort_minrun_buf(Elem *arr, size_t n, Elem *buf) {
     if (arr == NULL || n <= 1) return;
 
     size_t s1 = 0;

@@ -78,7 +78,7 @@ bool is_stochastic_dist(Distribution dist) {
 }
 
 /* Recursively separates even/odd elements to maximize merge comparisons. */
-static void make_interleaved(int *arr, int *tmp, size_t n) {
+static void make_interleaved(Elem *arr, Elem *tmp, size_t n) {
     if (n <= 1) {
         return;
     }
@@ -86,7 +86,7 @@ static void make_interleaved(int *arr, int *tmp, size_t n) {
     size_t left_len = n / 2;
     size_t right_len = n - left_len;
 
-    memcpy(tmp, arr, n * sizeof(int));
+    memcpy(tmp, arr, n * sizeof(Elem));
 
     for (size_t i = 0; i < left_len; i++) {
         arr[i] = tmp[2 * i + 1];
@@ -99,61 +99,62 @@ static void make_interleaved(int *arr, int *tmp, size_t n) {
     make_interleaved(arr + left_len, tmp, right_len);
 }
 
-void fill_array(int *arr, size_t n, Distribution dist, RngState *rng) {
+void fill_array(Elem *arr, size_t n, Distribution dist, RngState *rng) {
     switch (dist) {
         case DIST_RANDOM:
             for (size_t i = 0; i < n; i++) {
-                arr[i] = rng_next_int(rng);
+                arr[i] = elem_make(rng_next_int(rng), (uint64_t)i);
             }
             break;
 
         case DIST_SORTED:
             for (size_t i = 0; i < n; i++) {
-                arr[i] = (int)i;
+                arr[i] = elem_make((int)i, (uint64_t)i);
             }
             break;
 
         case DIST_NEARLY_SORTED:
             for (size_t i = 0; i < n; i++) {
-                arr[i] = (int)i;
+                arr[i] = elem_make((int)i, (uint64_t)i);
             }
             /* Swap ~2% of elements */
             if (n > 1) {
                 for (size_t i = 0; i < n / 50; i++) {
                     size_t a = rng_bounded(rng, n);
                     size_t b = rng_bounded(rng, n);
-                    int tmp = arr[a];
+                    Elem tmp = arr[a];
                     arr[a] = arr[b];
                     arr[b] = tmp;
                 }
             }
+            elem_stamp_orig_idx(arr, n);
             break;
 
         case DIST_REVERSED:
             for (size_t i = 0; i < n; i++) {
-                arr[i] = (int)(n - i);
+                arr[i] = elem_make((int)(n - i), (uint64_t)i);
             }
             break;
 
         case DIST_FEW_UNIQUE:
             for (size_t i = 0; i < n; i++) {
-                arr[i] = (int)rng_bounded(rng, 10);
+                arr[i] = elem_make((int)rng_bounded(rng, 10), (uint64_t)i);
             }
             break;
 
         case DIST_ALL_EQUAL:
             for (size_t i = 0; i < n; i++) {
-                arr[i] = 7;
+                arr[i] = elem_make(7, (uint64_t)i);
             }
             break;
 
         case DIST_SORTED_TAIL: {
             size_t split = (n * 95) / 100;
             for (size_t i = 0; i < split; i++) {
-                arr[i] = (int)i;
+                arr[i] = elem_make((int)i, (uint64_t)i);
             }
             for (size_t i = split; i < n; i++) {
-                arr[i] = (n > 0) ? (int)rng_bounded(rng, n) : 0;
+                arr[i] = (n > 0) ? elem_make((int)rng_bounded(rng, n), (uint64_t)i) : elem_make(0, (uint64_t)i);
             }
             break;
         }
@@ -164,7 +165,7 @@ void fill_array(int *arr, size_t n, Distribution dist, RngState *rng) {
                 run = 1;
             }
             for (size_t i = 0; i < n; i++) {
-                arr[i] = (int)(i % run);
+                arr[i] = elem_make((int)(i % run), (uint64_t)i);
             }
             break;
         }
@@ -172,10 +173,10 @@ void fill_array(int *arr, size_t n, Distribution dist, RngState *rng) {
         case DIST_ORGAN_PIPE: {
             size_t half = n / 2;
             for (size_t i = 0; i < half; i++) {
-                arr[i] = (int)i;
+                arr[i] = elem_make((int)i, (uint64_t)i);
             }
             for (size_t i = half; i < n; i++) {
-                arr[i] = (int)(n - 1 - i);
+                arr[i] = elem_make((int)(n - 1 - i), (uint64_t)i);
             }
             break;
         }
@@ -183,7 +184,7 @@ void fill_array(int *arr, size_t n, Distribution dist, RngState *rng) {
         case DIST_ROTATED: {
             size_t offset = n / 3;
             for (size_t i = 0; i < n; i++) {
-                arr[i] = (int)((i + offset) % n);
+                arr[i] = elem_make((int)((i + offset) % n), (uint64_t)i);
             }
             break;
         }
@@ -191,38 +192,40 @@ void fill_array(int *arr, size_t n, Distribution dist, RngState *rng) {
         case DIST_K_SORTED: {
             const size_t k = 32;
             for (size_t i = 0; i < n; i++) {
-                arr[i] = (int)i;
+                arr[i] = elem_make((int)i, (uint64_t)i);
             }
             /* Fisher-Yates shuffle inside each block of size k */
             for (size_t start = 0; start < n; start += k) {
                 size_t end = (start + k < n) ? (start + k) : n;
                 for (size_t i = end - 1; i > start; i--) {
                     size_t j = start + rng_bounded(rng, i - start + 1);
-                    int tmp = arr[i];
+                    Elem tmp = arr[i];
                     arr[i] = arr[j];
                     arr[j] = tmp;
                 }
             }
+            elem_stamp_orig_idx(arr, n);
             break;
         }
 
         case DIST_INTERLEAVED: {
             for (size_t i = 0; i < n; i++) {
-                arr[i] = (int)i;
+                arr[i] = elem_make((int)i, (uint64_t)i);
             }
-            int *tmp = malloc(n * sizeof(int));
+            Elem *tmp = malloc(n * sizeof(Elem));
             if (!tmp) {
                 fprintf(stderr, "Memory allocation failed in DIST_INTERLEAVED (n=%zu)\n", n);
                 exit(EXIT_FAILURE);
             }
             make_interleaved(arr, tmp, n);
             free(tmp);
+            elem_stamp_orig_idx(arr, n);
             break;
         }
     }
 }
 
-void fill_batch(int *batch, size_t n, size_t batch_count,
+void fill_batch(Elem *batch, size_t n, size_t batch_count,
                 Distribution dist, RngState *rng) {
     if (is_stochastic_dist(dist)) {
         for (size_t b = 0; b < batch_count; b++) {
@@ -230,7 +233,7 @@ void fill_batch(int *batch, size_t n, size_t batch_count,
         }
     } else {
         fill_array(batch, n, dist, rng);
-        const size_t arr_bytes = n * sizeof(int);
+        const size_t arr_bytes = n * sizeof(Elem);
         for (size_t b = 1; b < batch_count; b++) {
             memcpy(batch + b * n, batch, arr_bytes);
         }

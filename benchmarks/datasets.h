@@ -1,6 +1,7 @@
 #ifndef BENCH_DATASETS_H
 #define BENCH_DATASETS_H
 
+#include "element.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -35,8 +36,8 @@ int rng_next_int(RngState *rng);
 size_t rng_bounded(RngState *rng, size_t bound);
 
 bool is_stochastic_dist(Distribution dist);
-void fill_array(int *arr, size_t n, Distribution dist, RngState *rng);
-void fill_batch(int *batch, size_t n, size_t batch_count,
+void fill_array(Elem *arr, size_t n, Distribution dist, RngState *rng);
+void fill_batch(Elem *batch, size_t n, size_t batch_count,
                 Distribution dist, RngState *rng);
 
 #endif

@@ -12,9 +12,9 @@
 #define MIN_RUN 24
 #endif
 
-static inline void reverse_range(int *arr, size_t left, size_t right) {
+static inline void reverse_range(Elem *arr, size_t left, size_t right) {
     while (left < right) {
-        int tmp = arr[left];
+        Elem tmp = arr[left];
         arr[left] = arr[right];
         arr[right] = tmp;
         OP_ADD_MOVES(3);
@@ -26,7 +26,7 @@ static inline void reverse_range(int *arr, size_t left, size_t right) {
 /* Scans the next maximal monotonic run starting at `start` and returns its
  * inclusive end index. Strictly decreasing runs are reversed in-place to
  * preserve stability. */
-static inline size_t next_run(int *arr, size_t start, size_t n, int *was_reversed) {
+static inline size_t next_run(Elem *arr, size_t start, size_t n, int *was_reversed) {
     OP_INC_RUNS();
     size_t end = start;
     if (was_reversed) *was_reversed = 0;
@@ -47,9 +47,9 @@ static inline size_t next_run(int *arr, size_t start, size_t n, int *was_reverse
 
 /* Stably extends the already-sorted prefix arr[start..sorted_end]
  * across arr[start..end] using insertion sort. */
-static inline void insertion_sort_range(int *arr, size_t start, size_t sorted_end, size_t end) {
+static inline void insertion_sort_range(Elem *arr, size_t start, size_t sorted_end, size_t end) {
     for (size_t i = sorted_end + 1; i <= end; i++) {
-        int key = arr[i];
+        Elem key = arr[i];
         OP_ADD_MOVES(1);
         size_t j = i;
         while (j > start && OP_CMP_GT(arr[j - 1], key)) {
@@ -63,7 +63,7 @@ static inline void insertion_sort_range(int *arr, size_t start, size_t sorted_en
 }
 
 /* Extends run [start..end] to at least MIN_RUN elements (clamped to n - 1). */
-static inline size_t extend_run(int *arr, size_t start, size_t end, size_t n) {
+static inline size_t extend_run(Elem *arr, size_t start, size_t end, size_t n) {
     size_t min_end = (n - start < MIN_RUN) ? (n - 1) : (start + MIN_RUN - 1);
     if (end < min_end) {
         insertion_sort_range(arr, start, end, min_end);

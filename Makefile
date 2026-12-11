@@ -1,24 +1,37 @@
-CC      := gcc
-NATIVE  ?= 0
+CC        := gcc
+NATIVE    ?= 0
+ELEM_TYPE ?= int32
 
 WARN_FLAGS := -Wall -Wextra -Wpedantic
 DEPFLAGS   := -MMD -MP
 
-ifeq ($(NATIVE),1)
-    ARCH_FLAGS := -march=native
-    BUILD      := build-native
+ifeq ($(ELEM_TYPE),int32)
+    ELEM_FLAGS  := -DELEM_TYPE_INT32
+    ELEM_SUFFIX :=
+else ifeq ($(ELEM_TYPE),pair64)
+    ELEM_FLAGS  := -DELEM_TYPE_PAIR64
+    ELEM_SUFFIX := -pair64
+else ifeq ($(ELEM_TYPE),record64)
+    ELEM_FLAGS  := -DELEM_TYPE_RECORD64
+    ELEM_SUFFIX := -record64
 else
-    ARCH_FLAGS :=
-    BUILD      := build
+    $(error Invalid ELEM_TYPE '$(ELEM_TYPE)'. Expected: int32, pair64, record64)
 endif
 
-CFLAGS     := $(WARN_FLAGS) -O3 -DNDEBUG $(ARCH_FLAGS) -Iinclude
-SAN_BUILD  := build-san
-SAN_CFLAGS := $(WARN_FLAGS) -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -Iinclude
-SAN_LD     := -fsanitize=address,undefined
+ifeq ($(NATIVE),1)
+    ARCH_FLAGS := -march=native
+    BUILD      := build-native$(ELEM_SUFFIX)
+else
+    ARCH_FLAGS :=
+    BUILD      := build$(ELEM_SUFFIX)
+endif
 
-COUNT_BUILD  := build-count
-COUNT_CFLAGS := $(WARN_FLAGS) -O3 -DNDEBUG -DCOUNT_OPS -Iinclude
+CFLAGS       := $(WARN_FLAGS) -O3 -DNDEBUG $(ARCH_FLAGS) $(ELEM_FLAGS) -Iinclude
+SAN_BUILD    := build-san$(ELEM_SUFFIX)
+SAN_CFLAGS   := $(WARN_FLAGS) -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined $(ELEM_FLAGS) -Iinclude
+SAN_LD       := -fsanitize=address,undefined
+COUNT_BUILD  := build-count$(ELEM_SUFFIX)
+COUNT_CFLAGS := $(WARN_FLAGS) -O3 -DNDEBUG -DCOUNT_OPS $(ELEM_FLAGS) -Iinclude
 
 TARGET     := $(BUILD)/mergesort
 TEST_BIN   := $(BUILD)/test_sort
@@ -100,6 +113,8 @@ count-sweep: $(COUNT_BIN)
 	./$(COUNT_BIN) --sweep $(if $(SWEEP),$(SWEEP),all) $(if $(N),--n $(N)) $(if $(BASE),--base $(BASE)) $(if $(SEEDS),--seeds $(SEEDS)) $(if $(CSV),--csv $(CSV)) $(ARGS)
 
 clean:
-	rm -rf build build-native build-san build-count
+	rm -rf build build-native build-san build-count \
+	       build-pair64 build-native-pair64 build-san-pair64 build-count-pair64 \
+	       build-record64 build-native-record64 build-san-record64 build-count-record64
 
 -include $(ALL_DEPS)

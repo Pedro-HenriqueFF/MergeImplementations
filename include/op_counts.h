@@ -1,6 +1,7 @@
 #ifndef OP_COUNTS_H
 #define OP_COUNTS_H
 
+#include "element.h"
 #include <stdint.h>
 
 typedef struct {
@@ -27,8 +28,8 @@ static inline OpCounts op_counts_get(void) {
     return g_op_counts;
 }
 
-#define OP_CMP_LE(a, b) (g_op_counts.comparisons++, (a) <= (b))
-#define OP_CMP_GT(a, b) (g_op_counts.comparisons++, (a) > (b))
+#define OP_CMP_LE(a, b) (g_op_counts.comparisons++, ELEM_KEY(a) <= ELEM_KEY(b))
+#define OP_CMP_GT(a, b) (g_op_counts.comparisons++, ELEM_KEY(a) > ELEM_KEY(b))
 #define OP_ADD_MOVES(k) (g_op_counts.moves += (uint64_t)(k))
 #define OP_ADD_MERGE(cost)                          \
     do {                                            \
@@ -46,8 +47,8 @@ static inline OpCounts op_counts_get(void) {
     return zero;
 }
 
-#define OP_CMP_LE(a, b)    ((a) <= (b))
-#define OP_CMP_GT(a, b)    ((a) > (b))
+#define OP_CMP_LE(a, b)    (ELEM_KEY(a) <= ELEM_KEY(b))
+#define OP_CMP_GT(a, b)    (ELEM_KEY(a) > ELEM_KEY(b))
 #define OP_ADD_MOVES(k)    ((void)0)
 #define OP_ADD_MERGE(cost) ((void)0)
 #define OP_INC_RUNS()      ((void)0)
