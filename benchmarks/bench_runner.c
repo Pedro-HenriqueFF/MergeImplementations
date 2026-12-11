@@ -15,13 +15,23 @@
 #define ARRAY_LEN(arr)         (sizeof(arr) / sizeof((arr)[0]))
 #define DEFAULT_NUM_SEEDS      5
 #define DEFAULT_WORKING_SET_MB 128
+#define DEFAULT_MAX_MEM_MB     2048
 #define DEFAULT_SWEEP_N        1000000
+#define MAX_CUSTOM_SIZES       32
+
+static const size_t DEFAULT_SIZES[] = {
+    64, 256, 1024, 4096,
+    10000, 100000, 500000, 1000000, 2000000,
+    8000000, 16000000, 32000000
+};
 
 typedef struct {
     const char *base_name;
     const char *algos_csv;
+    const char *sizes_csv;
     int num_seeds;
     size_t working_set_mb;
+    size_t max_mem_mb;
     AllocMode alloc_mode;
     const char *csv_path;
     const char *raw_csv_path;
@@ -63,7 +73,7 @@ static bool parse_positive_long(const char *str, long *out) {
 static void print_usage(const char *prog, const Algorithm *algos, size_t algo_count) {
     fprintf(stderr,
             "Usage: %s [base_algo] [num_seeds] [working_set_mb]\n"
-            "       %s [--algos <a,b,c>] [--base <algo>] [--seeds <N>] [--ws <MB>] [--alloc-mode <prealloc|internal>] [--csv <path>] [--raw-csv <path>]\n"
+            "       %s [--algos <a,b,c>] [--base <algo>] [--sizes <n1,n2,...>] [--seeds <N>] [--ws <MB>] [--max-mem <MB>] [--alloc-mode <prealloc|internal>] [--csv <path>] [--raw-csv <path>]\n"
             "       %s --sweep <name|all> [--n <size>] [--algos <a,b,c>] [--base <algo>] [--seeds <N>] [--ws <MB>] [--alloc-mode <prealloc|internal>] [--csv <path>] [--raw-csv <path>]\n"
             "       %s --list-sweeps\n"
             "Available algorithms:",
@@ -120,13 +130,67 @@ static bool select_algorithms(const Algorithm *all_algos, size_t all_count,
     return selected > 0;
 }
 
+static bool parse_sizes_csv(const char *sizes_csv,
+                            size_t *out_sizes, size_t *out_count) {
+    if (!sizes_csv) {
+        size_t def_count = ARRAY_LEN(DEFAULT_SIZES);
+        memcpy(out_sizes, DEFAULT_SIZES, def_count * sizeof(size_t));
+        *out_count = def_count;
+        return true;
+    }
+
+    size_t count = 0;
+    const char *p = sizes_csv;
+    while (1) {
+        if (count >= MAX_CUSTOM_SIZES) {
+            fprintf(stderr, "Too many sizes in --sizes (max %d)\n", MAX_CUSTOM_SIZES);
+            return false;
+        }
+        const char *comma = strchr(p, ',');
+        size_t tok_len = comma ? (size_t)(comma - p) : strlen(p);
+        if (tok_len == 0 || tok_len >= 32) {
+            fprintf(stderr, "Invalid size token in --sizes '%s'\n", sizes_csv);
+            return false;
+        }
+
+        char buf[32];
+        memcpy(buf, p, tok_len);
+        buf[tok_len] = '\0';
+
+        long parsed = 0;
+        if (!parse_positive_long(buf, &parsed)) {
+            fprintf(stderr, "Invalid size in --sizes: '%s'\n", buf);
+            return false;
+        }
+
+        out_sizes[count++] = (size_t)parsed;
+        if (!comma) {
+            break;
+        }
+        p = comma + 1;
+    }
+
+    *out_count = count;
+    return count > 0;
+}
+
+/* Estimates peak heap usage for base_batch + work_batch + scratch + interleaved tmp. */
+static uint64_t estimate_peak_bytes(size_t n, size_t batch_count) {
+    uint64_t elems = (uint64_t)2 * (uint64_t)batch_count * (uint64_t)n
+                   + (uint64_t)(n / 2)
+                   + (uint64_t)n;
+    return elems * (uint64_t)sizeof(Elem);
+}
+
 static bool parse_args(int argc, char *argv[],
                        const Algorithm *all_algos, size_t all_count,
                        BenchConfig *cfg) {
     cfg->base_name = NULL;
     cfg->algos_csv = NULL;
+    cfg->sizes_csv = NULL;
     cfg->num_seeds = DEFAULT_NUM_SEEDS;
     cfg->working_set_mb = DEFAULT_WORKING_SET_MB;
+    cfg->max_mem_mb = DEFAULT_MAX_MEM_MB;
     cfg->alloc_mode = ALLOC_MODE_PREALLOC;
     cfg->csv_path = NULL;
     cfg->raw_csv_path = NULL;
@@ -215,6 +279,26 @@ static bool parse_args(int argc, char *argv[],
                 return false;
             }
             cfg->sweep_n = (size_t)parsed;
+        } else if (strcmp(arg, "--n") == 0) {
+            long parsed = 0;
+            if (i + 1 >= argc || !parse_positive_long(argv[++i], &parsed)) {
+                fprintf(stderr, "Invalid value for --n\n");
+                return false;
+            }
+            cfg->sweep_n = (size_t)parsed;
+        } else if (strcmp(arg, "--sizes") == 0) {
+            if (i + 1 >= argc) {
+                fprintf(stderr, "Missing value for --sizes\n");
+                return false;
+            }
+            cfg->sizes_csv = argv[++i];
+        } else if (strcmp(arg, "--max-mem") == 0) {
+            long parsed = 0;
+            if (i + 1 >= argc || !parse_positive_long(argv[++i], &parsed)) {
+                fprintf(stderr, "Invalid value for --max-mem\n");
+                return false;
+            }
+            cfg->max_mem_mb = (size_t)parsed;
         } else if (arg[0] == '-') {
             fprintf(stderr, "Unknown option: '%s'\n", arg);
             return false;
@@ -248,11 +332,19 @@ static bool parse_args(int argc, char *argv[],
 
 #ifndef COUNT_OPS
 static void print_separator(size_t algo_count) {
-    printf("----------------+-----------+--------+-------------------");
+    printf("----------------+-----------+---------+-------------------");
     for (size_t a = 1; a < algo_count; a++) {
         printf("+-------------------+----------");
     }
     printf("\n");
+}
+
+static void print_time_cell(double med, double iqr) {
+    if (med < 1.0 && iqr < 10.0) {
+        printf("%8.5f \xc2\xb1 %6.4f ", med, iqr);
+    } else {
+        printf("%8.3f \xc2\xb1 %6.3f ", med, iqr);
+    }
 }
 
 static int run_standard_suite(const Algorithm *algos, size_t algo_count,
@@ -292,8 +384,15 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
     };
     const size_t dataset_count = ARRAY_LEN(datasets);
 
-    const size_t sizes[] = {10000, 100000, 500000, 1000000, 2000000};
-    const size_t size_count = ARRAY_LEN(sizes);
+    size_t sizes[MAX_CUSTOM_SIZES];
+    size_t size_count = 0;
+    if (!parse_sizes_csv(cfg->sizes_csv, sizes, &size_count)) {
+        csv_close(csv_fp);
+        csv_close(raw_csv_fp);
+        return EXIT_FAILURE;
+    }
+
+    const uint64_t max_mem_bytes = (uint64_t)cfg->max_mem_mb * UINT64_C(1024) * UINT64_C(1024);
 
     double *samples = malloc(algo_count * (size_t)cfg->num_seeds * sizeof(double));
     BenchStats *stats = malloc(algo_count * sizeof(BenchStats));
@@ -307,9 +406,9 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
     }
 
     const char *alloc_name = alloc_mode_name(cfg->alloc_mode);
-    printf("Benchmarking %zu variant(s) | Elem: %s (%zu B) | Base: %s | Working set: %zu MB | Alloc: %s | Seeds: %d | Metric: median \xc2\xb1 IQR (ms)\n",
+    printf("Benchmarking %zu variant(s) | Elem: %s (%zu B) | Base: %s | Working set: %zu MB | Max mem: %zu MB | Alloc: %s | Seeds: %d | Metric: median \xc2\xb1 IQR (ms)\n",
            algo_count, ELEM_TYPE_NAME, sizeof(Elem), algos[base_idx].name,
-           cfg->working_set_mb, alloc_name, cfg->num_seeds);
+           cfg->working_set_mb, cfg->max_mem_mb, alloc_name, cfg->num_seeds);
     if (cfg->csv_path) {
         printf("Exporting full stats to: %s\n", cfg->csv_path);
     }
@@ -318,7 +417,7 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
     }
     printf("\n");
 
-    printf("%-15s | %9s | %6s | %-17s ",
+    printf("%-15s | %9s | %7s | %-17s ",
            "Dataset", "Size", "Batch", algos[base_idx].name);
     for (size_t a = 0; a < algo_count; a++) {
         if (a == base_idx) {
@@ -332,6 +431,15 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
     for (size_t s = 0; s < size_count; s++) {
         size_t n = sizes[s];
         size_t batch_count = calc_batch_count(n, working_set_bytes);
+        uint64_t peak_bytes = estimate_peak_bytes(n, batch_count);
+        if (peak_bytes > max_mem_bytes) {
+            printf("[SKIP] n=%zu (batch=%zu) requires ~%.1f MB peak (> max-mem %zu MB for %s)\n",
+                   n, batch_count, (double)peak_bytes / (1024.0 * 1024.0),
+                   cfg->max_mem_mb, ELEM_TYPE_NAME);
+            print_separator(algo_count);
+            fflush(stdout);
+            continue;
+        }
         size_t batch_elems = batch_count * n;
 
         Elem *base_batch = alloc_aligned64(batch_elems * sizeof(Elem));
@@ -360,9 +468,9 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
             const double *base_samples = samples + base_idx * (size_t)cfg->num_seeds;
             double base_med = stats[base_idx].median_ms;
 
-            printf("%-15s | %9zu | %6zu | %8.3f \xc2\xb1 %6.3f ",
-                   datasets[d].name, n, batch_count,
-                   base_med, stats[base_idx].iqr_ms);
+            printf("%-15s | %9zu | %7zu | ",
+                   datasets[d].name, n, batch_count);
+            print_time_cell(base_med, stats[base_idx].iqr_ms);
 
             for (size_t a = 0; a < algo_count; a++) {
                 const double *algo_samples = samples + a * (size_t)cfg->num_seeds;
@@ -390,8 +498,9 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
                 if (a == base_idx) {
                     continue;
                 }
-                printf("| %8.3f \xc2\xb1 %6.3f | %7.2fx ",
-                       stats[a].median_ms, stats[a].iqr_ms, paired.median);
+                printf("| ");
+                print_time_cell(stats[a].median_ms, stats[a].iqr_ms);
+                printf("| %7.2fx ", paired.median);
             }
             printf("\n");
             fflush(stdout);
@@ -451,8 +560,15 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
     };
     const size_t dataset_count = ARRAY_LEN(datasets);
 
-    const size_t sizes[] = {10000, 100000, 500000, 1000000, 2000000};
-    const size_t size_count = ARRAY_LEN(sizes);
+    size_t sizes[MAX_CUSTOM_SIZES];
+    size_t size_count = 0;
+    if (!parse_sizes_csv(cfg->sizes_csv, sizes, &size_count)) {
+        csv_close(csv_fp);
+        csv_close(raw_csv_fp);
+        return EXIT_FAILURE;
+    }
+
+    const uint64_t max_mem_bytes = (uint64_t)cfg->max_mem_mb * UINT64_C(1024) * UINT64_C(1024);
 
     OpCounts *samples = malloc(algo_count * (size_t)cfg->num_seeds * sizeof(OpCounts));
     OpCounts *medians = malloc(algo_count * sizeof(OpCounts));
@@ -465,8 +581,9 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
         return EXIT_FAILURE;
     }
 
-    printf("Counting operations for %zu variant(s) | Elem: %s (%zu B) | Seeds: %d | Alloc: %s | Metric: median across seeds\n",
-           algo_count, ELEM_TYPE_NAME, sizeof(Elem), cfg->num_seeds, alloc_mode_name(cfg->alloc_mode));
+    printf("Counting operations for %zu variant(s) | Elem: %s (%zu B) | Max mem: %zu MB | Seeds: %d | Alloc: %s | Metric: median across seeds\n",
+           algo_count, ELEM_TYPE_NAME, sizeof(Elem), cfg->max_mem_mb,
+           cfg->num_seeds, alloc_mode_name(cfg->alloc_mode));
     if (cfg->csv_path) {
         printf("Exporting operation counts to: %s\n", cfg->csv_path);
     }
@@ -483,6 +600,15 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
 
     for (size_t s = 0; s < size_count; s++) {
         size_t n = sizes[s];
+        uint64_t peak_bytes = estimate_peak_bytes(n, 1);
+        if (peak_bytes > max_mem_bytes) {
+            printf("[SKIP] n=%zu requires ~%.1f MB peak (> max-mem %zu MB for %s)\n",
+                   n, (double)peak_bytes / (1024.0 * 1024.0),
+                   cfg->max_mem_mb, ELEM_TYPE_NAME);
+            print_count_separator();
+            fflush(stdout);
+            continue;
+        }
         double dn = (double)n;
 
         Elem *base_arr = alloc_aligned64(n * sizeof(Elem));

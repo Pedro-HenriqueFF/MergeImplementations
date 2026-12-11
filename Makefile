@@ -101,13 +101,13 @@ test-san: $(SAN_BIN)
 	./$(SAN_BIN)
 
 bench: $(BENCH_BIN)
-	./$(BENCH_BIN) $(if $(BASE),--base $(BASE)) $(if $(SEEDS),--seeds $(SEEDS)) $(if $(WS),--ws $(WS)) $(if $(CSV),--csv $(CSV)) $(ARGS)
+	./$(BENCH_BIN) $(if $(BASE),--base $(BASE)) $(if $(SIZES),--sizes $(SIZES)) $(if $(SEEDS),--seeds $(SEEDS)) $(if $(WS),--ws $(WS)) $(if $(MAX_MEM),--max-mem $(MAX_MEM)) $(if $(CSV),--csv $(CSV)) $(ARGS)
 
 sweep: $(BENCH_BIN)
 	./$(BENCH_BIN) --sweep $(if $(SWEEP),$(SWEEP),all) $(if $(N),--n $(N)) $(if $(BASE),--base $(BASE)) $(if $(SEEDS),--seeds $(SEEDS)) $(if $(WS),--ws $(WS)) $(if $(CSV),--csv $(CSV)) $(ARGS)
 
 count: $(COUNT_BIN)
-	./$(COUNT_BIN) $(if $(BASE),--base $(BASE)) $(if $(SEEDS),--seeds $(SEEDS)) $(if $(CSV),--csv $(CSV)) $(ARGS)
+	./$(COUNT_BIN) $(if $(BASE),--base $(BASE)) $(if $(SIZES),--sizes $(SIZES)) $(if $(SEEDS),--seeds $(SEEDS)) $(if $(MAX_MEM),--max-mem $(MAX_MEM)) $(if $(CSV),--csv $(CSV)) $(ARGS)
 
 count-sweep: $(COUNT_BIN)
 	./$(COUNT_BIN) --sweep $(if $(SWEEP),$(SWEEP),all) $(if $(N),--n $(N)) $(if $(BASE),--base $(BASE)) $(if $(SEEDS),--seeds $(SEEDS)) $(if $(CSV),--csv $(CSV)) $(ARGS)
