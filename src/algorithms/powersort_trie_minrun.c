@@ -16,8 +16,9 @@ static inline uint64_t node_index(uint64_t inv, uint64_t s1, uint64_t s2) {
     return (s1 + s2) * inv;
 }
 
-static void powersort_trie_minrun_core(Elem *arr, size_t n, Elem *buf, size_t s1, size_t e1) {
-    e1 = extend_run(arr, s1, e1, n);
+static inline void powersort_trie_minrun_core(Elem *arr, size_t n, Elem *buf,
+                                              size_t s1, size_t e1, size_t min_run) {
+    e1 = extend_run_k(arr, s1, e1, n, min_run);
 
     Run stack[MAX_RUN_STACK];
     size_t top = 0;
@@ -29,7 +30,7 @@ static void powersort_trie_minrun_core(Elem *arr, size_t n, Elem *buf, size_t s1
 
     while (e1 + 1 < n) {
         size_t s2 = e1 + 1;
-        size_t e2 = extend_run(arr, s2, next_run(arr, s2, n, NULL), n);
+        size_t e2 = extend_run_k(arr, s2, next_run(arr, s2, n, NULL), n, min_run);
 
         uint64_t i2 = node_index(inv, (uint64_t)s2, (uint64_t)(e2 + 1));
         int l = trie_msb(i1, i2); /* MSB between i_y and i_z */
@@ -56,13 +57,14 @@ static void powersort_trie_minrun_core(Elem *arr, size_t n, Elem *buf, size_t s1
     }
 }
 
-void mergesort_powersort_trie_minrun(Elem *arr, size_t n) {
+void mergesort_powersort_trie_minrun_k(Elem *arr, size_t n, size_t min_run) {
     if (arr == NULL || n <= 1) return;
+    if (min_run < 1) min_run = 1;
 
     /* 64-bit shifted division overflows / collides above n = 2^32;
      * transparently fall back to bit-loop Powersort with MIN_RUN. */
     if ((uint64_t)n > (UINT64_C(1) << 32)) {
-        mergesort_powersort_minrun(arr, n);
+        mergesort_powersort_minrun_k(arr, n, min_run);
         return;
     }
 
@@ -71,7 +73,7 @@ void mergesort_powersort_trie_minrun(Elem *arr, size_t n) {
     size_t e1 = next_run(arr, s1, n, &reversed);
     if (e1 + 1 >= n) return;
 
-    if (n <= MIN_RUN) {
+    if (n <= min_run) {
         insertion_sort_range(arr, s1, e1, n - 1);
         return;
     }
@@ -82,17 +84,18 @@ void mergesort_powersort_trie_minrun(Elem *arr, size_t n) {
         return;
     }
 
-    powersort_trie_minrun_core(arr, n, buf, s1, e1);
+    powersort_trie_minrun_core(arr, n, buf, s1, e1, min_run);
     free(buf);
 }
 
-void mergesort_powersort_trie_minrun_buf(Elem *arr, size_t n, Elem *buf) {
+void mergesort_powersort_trie_minrun_k_buf(Elem *arr, size_t n, Elem *buf, size_t min_run) {
     if (arr == NULL || n <= 1) return;
+    if (min_run < 1) min_run = 1;
 
     /* 64-bit shifted division overflows / collides above n = 2^32;
      * transparently fall back to bit-loop Powersort with MIN_RUN. */
     if ((uint64_t)n > (UINT64_C(1) << 32)) {
-        mergesort_powersort_minrun_buf(arr, n, buf);
+        mergesort_powersort_minrun_k_buf(arr, n, buf, min_run);
         return;
     }
 
@@ -101,7 +104,7 @@ void mergesort_powersort_trie_minrun_buf(Elem *arr, size_t n, Elem *buf) {
     size_t e1 = next_run(arr, s1, n, &reversed);
     if (e1 + 1 >= n) return;
 
-    if (n <= MIN_RUN) {
+    if (n <= min_run) {
         insertion_sort_range(arr, s1, e1, n - 1);
         return;
     }
@@ -111,5 +114,13 @@ void mergesort_powersort_trie_minrun_buf(Elem *arr, size_t n, Elem *buf) {
         return;
     }
 
-    powersort_trie_minrun_core(arr, n, buf, s1, e1);
+    powersort_trie_minrun_core(arr, n, buf, s1, e1, min_run);
+}
+
+void mergesort_powersort_trie_minrun(Elem *arr, size_t n) {
+    mergesort_powersort_trie_minrun_k(arr, n, MIN_RUN);
+}
+
+void mergesort_powersort_trie_minrun_buf(Elem *arr, size_t n, Elem *buf) {
+    mergesort_powersort_trie_minrun_k_buf(arr, n, buf, MIN_RUN);
 }

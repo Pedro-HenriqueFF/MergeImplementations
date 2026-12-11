@@ -185,6 +185,69 @@ static void fill_batch_sorted_tail(Elem *batch, size_t n, size_t batch_count,
     }
 }
 
+/* 6. Uniform random input for MIN_RUN cutoff calibration */
+static void fill_batch_minrun_random(Elem *batch, size_t n, size_t batch_count,
+                                     RngState *rng, double min_run_val) {
+    (void)min_run_val;
+    fill_batch(batch, n, batch_count, DIST_RANDOM, rng);
+}
+
+#define DEFINE_MINRUN_WRAPPERS(K)                                                    \
+    static void ps_minrun_##K(Elem *arr, size_t n) {                                 \
+        mergesort_powersort_minrun_k(arr, n, (K));                                   \
+    }                                                                                \
+    static void ps_minrun_##K##_buf(Elem *arr, size_t n, Elem *buf) {                \
+        mergesort_powersort_minrun_k_buf(arr, n, buf, (K));                          \
+    }                                                                                \
+    static void ps_trie_minrun_##K(Elem *arr, size_t n) {                            \
+        mergesort_powersort_trie_minrun_k(arr, n, (K));                              \
+    }                                                                                \
+    static void ps_trie_minrun_##K##_buf(Elem *arr, size_t n, Elem *buf) {           \
+        mergesort_powersort_trie_minrun_k_buf(arr, n, buf, (K));                     \
+    }
+
+DEFINE_MINRUN_WRAPPERS(8)
+DEFINE_MINRUN_WRAPPERS(16)
+DEFINE_MINRUN_WRAPPERS(24)
+DEFINE_MINRUN_WRAPPERS(32)
+DEFINE_MINRUN_WRAPPERS(48)
+DEFINE_MINRUN_WRAPPERS(64)
+
+static void resolve_sweep_algos(const SweepSpec *spec, double param_val,
+                                const Algorithm *src, size_t count,
+                                Algorithm *dst) {
+    memcpy(dst, src, count * sizeof(Algorithm));
+    if (strcmp(spec->name, "minrun") != 0) {
+        return;
+    }
+
+    size_t k = (size_t)llround(param_val);
+    sort_fn ps_fn = NULL;
+    sort_buf_fn ps_buf = NULL;
+    sort_fn trie_fn = NULL;
+    sort_buf_fn trie_buf = NULL;
+
+    switch (k) {
+        case 8:  ps_fn = ps_minrun_8;  ps_buf = ps_minrun_8_buf;  trie_fn = ps_trie_minrun_8;  trie_buf = ps_trie_minrun_8_buf;  break;
+        case 16: ps_fn = ps_minrun_16; ps_buf = ps_minrun_16_buf; trie_fn = ps_trie_minrun_16; trie_buf = ps_trie_minrun_16_buf; break;
+        case 24: ps_fn = ps_minrun_24; ps_buf = ps_minrun_24_buf; trie_fn = ps_trie_minrun_24; trie_buf = ps_trie_minrun_24_buf; break;
+        case 32: ps_fn = ps_minrun_32; ps_buf = ps_minrun_32_buf; trie_fn = ps_trie_minrun_32; trie_buf = ps_trie_minrun_32_buf; break;
+        case 48: ps_fn = ps_minrun_48; ps_buf = ps_minrun_48_buf; trie_fn = ps_trie_minrun_48; trie_buf = ps_trie_minrun_48_buf; break;
+        case 64: ps_fn = ps_minrun_64; ps_buf = ps_minrun_64_buf; trie_fn = ps_trie_minrun_64; trie_buf = ps_trie_minrun_64_buf; break;
+        default: return;
+    }
+
+    for (size_t a = 0; a < count; a++) {
+        if (strcmp(dst[a].name, "powersort_minrun") == 0) {
+            dst[a].fn = ps_fn;
+            dst[a].fn_buf = ps_buf;
+        } else if (strcmp(dst[a].name, "powersort_trie_minrun") == 0) {
+            dst[a].fn = trie_fn;
+            dst[a].fn_buf = trie_buf;
+        }
+    }
+}
+
 static const double SWAP_PCT_VALS[] = {
     0.0, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0
 };
@@ -203,6 +266,10 @@ static const double UNIQUE_VALS[] = {
 
 static const double SORTED_TAIL_VALS[] = {
     0.0, 0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 25.0, 50.0, 75.0, 100.0
+};
+
+static const double MINRUN_VALS[] = {
+    8, 16, 24, 32, 48, 64
 };
 
 static bool is_stochastic_gt_zero(double param) {
@@ -248,6 +315,12 @@ static const SweepSpec SWEEPS[] = {
         "Sorted prefix followed by random unsorted tail (% of n)",
         SORTED_TAIL_VALS, ARRAY_LEN(SORTED_TAIL_VALS),
         is_stochastic_gt_zero, fill_batch_sorted_tail
+    },
+    {
+        "minrun", "min_run",
+        "MIN_RUN cutoff calibration on uniform random input",
+        MINRUN_VALS, ARRAY_LEN(MINRUN_VALS),
+        is_stochastic_always, fill_batch_minrun_random
     }
 };
 
@@ -314,14 +387,16 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
     Elem *work_batch = alloc_aligned64(batch_elems * sizeof(Elem));
     double *samples = malloc(algo_count * (size_t)num_seeds * sizeof(double));
     BenchStats *stats = malloc(algo_count * sizeof(BenchStats));
+    Algorithm *point_algos = malloc(algo_count * sizeof(Algorithm));
 
-    if (!base_batch || !work_batch || !samples || !stats) {
+    if (!base_batch || !work_batch || !samples || !stats || !point_algos) {
         fprintf(stderr, "Memory allocation failed for sweep (n=%zu, batch=%zu)\n",
                 n, batch_count);
         free(base_batch);
         free(work_batch);
         free(samples);
         free(stats);
+        free(point_algos);
         csv_close(csv_fp);
         csv_close(raw_csv_fp);
         return EXIT_FAILURE;
@@ -370,7 +445,9 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
 
             bool point_stochastic = spec->is_stochastic(param_val);
 
-            benchmark_run_case(algos, algo_count,
+            resolve_sweep_algos(spec, param_val, algos, algo_count, point_algos);
+
+            benchmark_run_case(point_algos, algo_count,
                                sweep_batch_adapter, &ctx,
                                point_stochastic, case_id, label,
                                n, batch_count,
@@ -429,6 +506,7 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
     free(work_batch);
     free(samples);
     free(stats);
+    free(point_algos);
     csv_close(csv_fp);
     csv_close(raw_csv_fp);
     return EXIT_SUCCESS;
@@ -468,12 +546,14 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
     Elem *work_arr = alloc_aligned64(n * sizeof(Elem));
     OpCounts *samples = malloc(algo_count * (size_t)num_seeds * sizeof(OpCounts));
     OpCounts *medians = malloc(algo_count * sizeof(OpCounts));
-    if (!base_arr || !work_arr || !samples || !medians) {
+    Algorithm *point_algos = malloc(algo_count * sizeof(Algorithm));
+    if (!base_arr || !work_arr || !samples || !medians || !point_algos) {
         fprintf(stderr, "Memory allocation failed for sweep op-count (n=%zu)\n", n);
         free(base_arr);
         free(work_arr);
         free(samples);
         free(medians);
+        free(point_algos);
         csv_close(csv_fp);
         csv_close(raw_csv_fp);
         return EXIT_FAILURE;
@@ -515,7 +595,9 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
             uint64_t case_id = (uint64_t)(10000 + sw * 256 + p);
             bool point_stochastic = spec->is_stochastic(param_val);
 
-            benchmark_count_case(algos, algo_count,
+            resolve_sweep_algos(spec, param_val, algos, algo_count, point_algos);
+
+            benchmark_count_case(point_algos, algo_count,
                                  sweep_batch_adapter, &ctx,
                                  point_stochastic, case_id, label,
                                  n, base_arr, work_arr,
@@ -560,6 +642,7 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
     free(work_arr);
     free(samples);
     free(medians);
+    free(point_algos);
     csv_close(csv_fp);
     csv_close(raw_csv_fp);
     return EXIT_SUCCESS;

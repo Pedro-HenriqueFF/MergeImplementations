@@ -457,6 +457,83 @@ static void test_random_fuzz(void) {
     }
 }
 
+/* 6. Parameterized MIN_RUN sweep entry points (min_run = 1, 8, 16, 32, 48, 64) */
+static void test_minrun_variants(void) {
+    const size_t minruns[] = {1, 8, 16, 32, 48, 64};
+    const size_t sizes[] = {0, 1, 7, 16, 24, 32, 64, 65, 257};
+    uint64_t rng = UINT64_C(0xCAFEBABE12345678);
+
+    const Elem canary_lo = elem_make_pattern(CANARY_LO_TAG);
+    const Elem canary_hi = elem_make_pattern(CANARY_HI_TAG);
+    const Elem poison = elem_make_pattern(BUF_POISON_TAG);
+
+    for (size_t s = 0; s < ARRAY_LEN(sizes); s++) {
+        size_t n = sizes[s];
+        size_t buf_len = n / 2;
+
+        Elem *input = (n > 0) ? malloc(n * sizeof(Elem)) : NULL;
+        Elem *expected = (n > 0) ? malloc(n * sizeof(Elem)) : NULL;
+        Elem *guarded = malloc((n + 2) * sizeof(Elem));
+        Elem *buf_guarded = malloc((buf_len + 2) * sizeof(Elem));
+        if ((n > 0 && (!input || !expected)) || !guarded || !buf_guarded) {
+            fprintf(stderr, "OOM in test_minrun_variants\n");
+            exit(EXIT_FAILURE);
+        }
+
+        for (size_t i = 0; i < n; i++) {
+            input[i] = elem_make((ElemKey)rand_bounded(&rng, 16), (uint64_t)i);
+        }
+        if (n > 0) {
+            memcpy(expected, input, n * sizeof(Elem));
+            if (n > 1) qsort(expected, n, sizeof(Elem), cmp_elem_ref);
+        }
+
+        for (size_t m = 0; m < ARRAY_LEN(minruns); m++) {
+            size_t k = minruns[m];
+            char tag[32];
+            snprintf(tag, sizeof(tag), "minrun_k=%zu", k);
+
+            for (int variant = 0; variant < 2; variant++) {
+                const char *name = (variant == 0) ? "powersort_minrun_k" : "powersort_trie_minrun_k";
+
+                /* Self-allocating */
+                guarded[0] = canary_lo;
+                guarded[n + 1] = canary_hi;
+                if (n > 0) memcpy(guarded + 1, input, n * sizeof(Elem));
+                if (variant == 0) {
+                    mergesort_powersort_minrun_k(guarded + 1, n, k);
+                } else {
+                    mergesort_powersort_trie_minrun_k(guarded + 1, n, k);
+                }
+                g_checks_run++;
+                verify_one_run(name, "internal", tag, expected, n, guarded, NULL, 0);
+
+                /* Caller-buffered */
+                guarded[0] = canary_lo;
+                guarded[n + 1] = canary_hi;
+                if (n > 0) memcpy(guarded + 1, input, n * sizeof(Elem));
+                buf_guarded[0] = canary_lo;
+                for (size_t i = 0; i < buf_len; i++) buf_guarded[i + 1] = poison;
+                buf_guarded[buf_len + 1] = canary_hi;
+                if (variant == 0) {
+                    mergesort_powersort_minrun_k_buf(guarded + 1, n,
+                                                     (buf_len > 0) ? (buf_guarded + 1) : NULL, k);
+                } else {
+                    mergesort_powersort_trie_minrun_k_buf(guarded + 1, n,
+                                                          (buf_len > 0) ? (buf_guarded + 1) : NULL, k);
+                }
+                g_checks_run++;
+                verify_one_run(name, "buf", tag, expected, n, guarded, buf_guarded, buf_len);
+            }
+        }
+
+        free(buf_guarded);
+        free(guarded);
+        free(expected);
+        free(input);
+    }
+}
+
 int main(void) {
     printf("Running unit tests for %zu mergesort variants [elem=%s, %zu B, stability=%s]...\n",
            ARRAY_LEN(ALGOS), ELEM_TYPE_NAME, sizeof(Elem),
@@ -467,6 +544,7 @@ int main(void) {
     test_structured_patterns();
     test_skewed_run_stacks();
     test_random_fuzz();
+    test_minrun_variants();
 
     if (g_checks_failed > 0) {
         fprintf(stderr, "FAILED: %zu / %zu checks failed.\n",

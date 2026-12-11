@@ -26,4 +26,10 @@ void mergesort_powersort_minrun_buf(Elem *arr, size_t n, Elem *buf);
 void mergesort_powersort_trie_minrun_buf(Elem *arr, size_t n, Elem *buf);
 void mergesort_powersort_trie_128bit_buf(Elem *arr, size_t n, Elem *buf);
 
+/* Parameterized MIN_RUN entry points (for MIN_RUN calibration sweeps). */
+void mergesort_powersort_minrun_k(Elem *arr, size_t n, size_t min_run);
+void mergesort_powersort_minrun_k_buf(Elem *arr, size_t n, Elem *buf, size_t min_run);
+void mergesort_powersort_trie_minrun_k(Elem *arr, size_t n, size_t min_run);
+void mergesort_powersort_trie_minrun_k_buf(Elem *arr, size_t n, Elem *buf, size_t min_run);
+
 #endif

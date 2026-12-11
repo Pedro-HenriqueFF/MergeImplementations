@@ -62,14 +62,21 @@ static inline void insertion_sort_range(Elem *arr, size_t start, size_t sorted_e
     }
 }
 
-/* Extends run [start..end] to at least MIN_RUN elements (clamped to n - 1). */
-static inline size_t extend_run(Elem *arr, size_t start, size_t end, size_t n) {
-    size_t min_end = (n - start < MIN_RUN) ? (n - 1) : (start + MIN_RUN - 1);
+/* Extends run [start..end] to at least `min_run` elements (clamped to n - 1). */
+static inline size_t extend_run_k(Elem *arr, size_t start, size_t end,
+                                  size_t n, size_t min_run) {
+    if (min_run < 1) min_run = 1;
+    size_t min_end = (n - start < min_run) ? (n - 1) : (start + min_run - 1);
     if (end < min_end) {
         insertion_sort_range(arr, start, end, min_end);
         return min_end;
     }
     return end;
+}
+
+/* Extends run [start..end] to at least MIN_RUN elements (clamped to n - 1). */
+static inline size_t extend_run(Elem *arr, size_t start, size_t end, size_t n) {
+    return extend_run_k(arr, start, end, n, MIN_RUN);
 }
 
 /* Computes the Munro & Wild node power between adjacent runs
