@@ -9,7 +9,7 @@ static void sort_recursive(int *arr, int *buf, size_t ini, size_t fim) {
     sort_recursive(arr, buf, ini, meio);
     sort_recursive(arr, buf, meio + 1, fim);
 
-    if (arr[meio] > arr[meio + 1]) {
+    if (OP_CMP_GT(arr[meio], arr[meio + 1])) {
         merge_buffered(arr, buf, ini, meio + 1, fim);
     }
 }

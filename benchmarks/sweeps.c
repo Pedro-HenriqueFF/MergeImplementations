@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <inttypes.h>
 
 #define ARRAY_LEN(arr) (sizeof(arr) / sizeof((arr)[0]))
 
@@ -272,6 +273,7 @@ bool sweeps_is_valid_name(const char *name) {
     return false;
 }
 
+#ifndef COUNT_OPS
 static void print_sweep_separator(size_t algo_count) {
     printf("----------------+--------+-------------------");
     for (size_t a = 1; a < algo_count; a++) {
@@ -429,3 +431,136 @@ int sweeps_run(const Algorithm *algos, size_t algo_count,
     csv_close(raw_csv_fp);
     return EXIT_SUCCESS;
 }
+
+#else
+static void print_sweep_count_separator(void) {
+    printf("----------------+-----------------------+-----------------------+-----------------------+-----------------------+-----------+-----------\n");
+}
+
+int sweeps_run(const Algorithm *algos, size_t algo_count,
+               size_t base_idx, const char *sweep_name,
+               size_t n, int num_seeds, size_t working_set_mb,
+               AllocMode alloc_mode, const char *csv_path,
+               const char *raw_csv_path) {
+    (void)base_idx;
+    (void)working_set_mb;
+
+    FILE *csv_fp = NULL;
+    if (csv_path) {
+        csv_fp = csv_open_sweep_counts(csv_path);
+        if (!csv_fp) {
+            return EXIT_FAILURE;
+        }
+    }
+
+    FILE *raw_csv_fp = NULL;
+    if (raw_csv_path) {
+        raw_csv_fp = csv_open_sweep_counts_raw(raw_csv_path);
+        if (!raw_csv_fp) {
+            csv_close(csv_fp);
+            return EXIT_FAILURE;
+        }
+    }
+
+    int *base_arr = alloc_aligned64(n * sizeof(int));
+    int *work_arr = alloc_aligned64(n * sizeof(int));
+    OpCounts *samples = malloc(algo_count * (size_t)num_seeds * sizeof(OpCounts));
+    OpCounts *medians = malloc(algo_count * sizeof(OpCounts));
+    if (!base_arr || !work_arr || !samples || !medians) {
+        fprintf(stderr, "Memory allocation failed for sweep op-count (n=%zu)\n", n);
+        free(base_arr);
+        free(work_arr);
+        free(samples);
+        free(medians);
+        csv_close(csv_fp);
+        csv_close(raw_csv_fp);
+        return EXIT_FAILURE;
+    }
+
+    printf("Parameter Sweep (Op Counts): %s | n=%zu | Seeds: %d | Alloc: %s | Metric: median across seeds\n",
+           sweep_name, n, num_seeds, alloc_mode_name(alloc_mode));
+    if (csv_path) {
+        printf("Exporting sweep op counts to: %s\n", csv_path);
+    }
+    if (raw_csv_path) {
+        printf("Exporting raw sweep op counts to: %s\n", raw_csv_path);
+    }
+
+    const bool run_all = (strcmp(sweep_name, "all") == 0);
+    const double dn = (n > 0) ? (double)n : 1.0;
+
+    for (size_t sw = 0; sw < ARRAY_LEN(SWEEPS); sw++) {
+        const SweepSpec *spec = &SWEEPS[sw];
+        if (!run_all && strcmp(spec->name, sweep_name) != 0) {
+            continue;
+        }
+
+        printf("\n=== %s: %s ===\n", spec->name, spec->description);
+        printf("%-15s | %-21s | %21s | %21s | %21s | %9s | %9s\n",
+               spec->param_name, "Algorithm",
+               "Comparisons ( /n )", "Moves ( /n )", "Merge Cost ( /n )",
+               "Merges", "Runs");
+        print_sweep_count_separator();
+
+        for (size_t p = 0; p < spec->value_count; p++) {
+            double param_val = spec->values[p];
+            SweepFillCtx ctx = {spec->fill_fn, param_val};
+
+            char label[96];
+            snprintf(label, sizeof(label), "%s(%s=%.6g)",
+                     spec->name, spec->param_name, param_val);
+
+            uint64_t case_id = (uint64_t)(10000 + sw * 256 + p);
+            bool point_stochastic = spec->is_stochastic(param_val);
+
+            benchmark_count_case(algos, algo_count,
+                                 sweep_batch_adapter, &ctx,
+                                 point_stochastic, case_id, label,
+                                 n, base_arr, work_arr,
+                                 alloc_mode,
+                                 num_seeds, samples, medians);
+
+            for (size_t a = 0; a < algo_count; a++) {
+                const OpCounts *m = &medians[a];
+                if (a == 0) {
+                    printf("%15.6g ", param_val);
+                } else {
+                    printf("%15s ", "");
+                }
+                printf("| %-21s | %12" PRIu64 " (%6.2f) | %12" PRIu64 " (%6.2f) | %12" PRIu64 " (%6.2f) | %9" PRIu64 " | %9" PRIu64 "\n",
+                       algos[a].name,
+                       m->comparisons, (double)m->comparisons / dn,
+                       m->moves, (double)m->moves / dn,
+                       m->merge_cost, (double)m->merge_cost / dn,
+                       m->merges, m->runs);
+
+                if (csv_fp) {
+                    csv_write_sweep_count_row(csv_fp, spec->name, spec->param_name,
+                                              param_val, n, (size_t)num_seeds,
+                                              algos[a].name, m);
+                }
+                if (raw_csv_fp) {
+                    const OpCounts *algo_samples = samples + a * (size_t)num_seeds;
+                    for (int seed_idx = 0; seed_idx < num_seeds; seed_idx++) {
+                        csv_write_sweep_count_raw_row(raw_csv_fp, spec->name,
+                                                      spec->param_name, param_val,
+                                                      n, algos[a].name, seed_idx,
+                                                      &algo_samples[seed_idx]);
+                    }
+                }
+            }
+            print_sweep_count_separator();
+            fflush(stdout);
+        }
+    }
+
+    free(base_arr);
+    free(work_arr);
+    free(samples);
+    free(medians);
+    csv_close(csv_fp);
+    csv_close(raw_csv_fp);
+    return EXIT_SUCCESS;
+}
+
+#endif /* COUNT_OPS */

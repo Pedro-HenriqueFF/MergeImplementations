@@ -27,6 +27,17 @@ const char *alloc_mode_name(AllocMode mode);
 void *alloc_aligned64(size_t bytes);
 size_t calc_batch_count(size_t n, size_t working_set_bytes);
 
+#ifdef COUNT_OPS
+void benchmark_count_case(const Algorithm *algos, size_t algo_count,
+                          BatchFillFn fill_fn, const void *fill_ctx,
+                          bool stochastic, uint64_t case_id,
+                          const char *case_label,
+                          size_t n,
+                          int *base_arr, int *work_arr,
+                          AllocMode alloc_mode,
+                          int num_seeds, OpCounts *samples,
+                          OpCounts *medians_out);
+#else
 void benchmark_run_case(const Algorithm *algos, size_t algo_count,
                         BatchFillFn fill_fn, const void *fill_ctx,
                         bool stochastic, uint64_t case_id,
@@ -36,5 +47,6 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
                         AllocMode alloc_mode,
                         int num_seeds, double *samples,
                         BenchStats *stats_out);
+#endif
 
 #endif

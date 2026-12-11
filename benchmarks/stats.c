@@ -3,11 +3,18 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <inttypes.h>
 
 static int cmp_double(const void *a, const void *b) {
     double da = *(const double *)a;
     double db = *(const double *)b;
     return (da > db) - (da < db);
+}
+
+static int cmp_u64(const void *a, const void *b) {
+    uint64_t ua = *(const uint64_t *)a;
+    uint64_t ub = *(const uint64_t *)b;
+    return (ua > ub) - (ua < ub);
 }
 
 /* Linear interpolation matching numpy.percentile's default method. */
@@ -24,6 +31,19 @@ static double percentile_sorted(const double *sorted, size_t n, double p) {
     size_t hi = (lo + 1 < n) ? (lo + 1) : lo;
     double frac = idx - (double)lo;
     return sorted[lo] + frac * (sorted[hi] - sorted[lo]);
+}
+
+static uint64_t median_u64(uint64_t *vals, size_t count) {
+    if (count == 0) {
+        return 0;
+    }
+    qsort(vals, count, sizeof(uint64_t), cmp_u64);
+    if (count % 2 == 1) {
+        return vals[count / 2];
+    }
+    uint64_t lo = vals[count / 2 - 1];
+    uint64_t hi = vals[count / 2];
+    return lo + (hi - lo) / 2;
 }
 
 BenchStats stats_compute(const double *samples, size_t count) {
@@ -101,6 +121,37 @@ PairedSpeedup stats_paired_speedup(const double *base_samples,
     ps.median = med;
     ps.iqr = q3 - q1;
     return ps;
+}
+
+OpCounts stats_median_counts(const OpCounts *samples, size_t count) {
+    OpCounts med = {0, 0, 0, 0, 0};
+    if (!samples || count == 0) {
+        return med;
+    }
+
+    uint64_t *tmp = malloc(count * sizeof(uint64_t));
+    if (!tmp) {
+        fprintf(stderr, "Memory allocation failed in stats_median_counts\n");
+        exit(EXIT_FAILURE);
+    }
+
+    for (size_t i = 0; i < count; i++) tmp[i] = samples[i].comparisons;
+    med.comparisons = median_u64(tmp, count);
+
+    for (size_t i = 0; i < count; i++) tmp[i] = samples[i].moves;
+    med.moves = median_u64(tmp, count);
+
+    for (size_t i = 0; i < count; i++) tmp[i] = samples[i].merge_cost;
+    med.merge_cost = median_u64(tmp, count);
+
+    for (size_t i = 0; i < count; i++) tmp[i] = samples[i].merges;
+    med.merges = median_u64(tmp, count);
+
+    for (size_t i = 0; i < count; i++) tmp[i] = samples[i].runs;
+    med.runs = median_u64(tmp, count);
+
+    free(tmp);
+    return med;
 }
 
 FILE *csv_open(const char *path) {
@@ -279,6 +330,140 @@ void csv_write_sweep_raw_row(FILE *fp,
             sweep_name, param_name, param_value,
             n, batch_count, working_set_mb,
             alloc_mode, algo_name, seed_idx, time_ms);
+    fflush(fp);
+}
+
+FILE *csv_open_counts(const char *path) {
+    FILE *fp = fopen(path, "w");
+    if (!fp) {
+        perror(path);
+        return NULL;
+    }
+    fprintf(fp,
+            "dataset,n,seeds,algorithm,comparisons,moves,merge_cost,merges,runs,"
+            "cmp_per_n,moves_per_n,merge_cost_per_n\n");
+    fflush(fp);
+    return fp;
+}
+
+void csv_write_count_row(FILE *fp,
+                         const char *dataset,
+                         size_t n,
+                         size_t seeds,
+                         const char *algo_name,
+                         const OpCounts *counts) {
+    if (!fp || !counts) {
+        return;
+    }
+    double dn = (n > 0) ? (double)n : 1.0;
+    fprintf(fp,
+            "%s,%zu,%zu,%s,%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ","
+            "%.6f,%.6f,%.6f\n",
+            dataset, n, seeds, algo_name,
+            counts->comparisons, counts->moves, counts->merge_cost,
+            counts->merges, counts->runs,
+            (double)counts->comparisons / dn,
+            (double)counts->moves / dn,
+            (double)counts->merge_cost / dn);
+    fflush(fp);
+}
+
+FILE *csv_open_sweep_counts(const char *path) {
+    FILE *fp = fopen(path, "w");
+    if (!fp) {
+        perror(path);
+        return NULL;
+    }
+    fprintf(fp,
+            "sweep,param_name,param_value,n,seeds,algorithm,"
+            "comparisons,moves,merge_cost,merges,runs,"
+            "cmp_per_n,moves_per_n,merge_cost_per_n\n");
+    fflush(fp);
+    return fp;
+}
+
+void csv_write_sweep_count_row(FILE *fp,
+                               const char *sweep_name,
+                               const char *param_name,
+                               double param_value,
+                               size_t n,
+                               size_t seeds,
+                               const char *algo_name,
+                               const OpCounts *counts) {
+    if (!fp || !counts) {
+        return;
+    }
+    double dn = (n > 0) ? (double)n : 1.0;
+    fprintf(fp,
+            "%s,%s,%.6g,%zu,%zu,%s,"
+            "%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ","
+            "%.6f,%.6f,%.6f\n",
+            sweep_name, param_name, param_value, n, seeds, algo_name,
+            counts->comparisons, counts->moves, counts->merge_cost,
+            counts->merges, counts->runs,
+            (double)counts->comparisons / dn,
+            (double)counts->moves / dn,
+            (double)counts->merge_cost / dn);
+    fflush(fp);
+}
+
+FILE *csv_open_counts_raw(const char *path) {
+    FILE *fp = fopen(path, "w");
+    if (!fp) {
+        perror(path);
+        return NULL;
+    }
+    fprintf(fp, "dataset,n,algorithm,seed_idx,comparisons,moves,merge_cost,merges,runs\n");
+    fflush(fp);
+    return fp;
+}
+
+void csv_write_count_raw_row(FILE *fp,
+                             const char *dataset,
+                             size_t n,
+                             const char *algo_name,
+                             int seed_idx,
+                             const OpCounts *counts) {
+    if (!fp || !counts) {
+        return;
+    }
+    fprintf(fp, "%s,%zu,%s,%d,%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 "\n",
+            dataset, n, algo_name, seed_idx,
+            counts->comparisons, counts->moves, counts->merge_cost,
+            counts->merges, counts->runs);
+    fflush(fp);
+}
+
+FILE *csv_open_sweep_counts_raw(const char *path) {
+    FILE *fp = fopen(path, "w");
+    if (!fp) {
+        perror(path);
+        return NULL;
+    }
+    fprintf(fp,
+            "sweep,param_name,param_value,n,algorithm,seed_idx,"
+            "comparisons,moves,merge_cost,merges,runs\n");
+    fflush(fp);
+    return fp;
+}
+
+void csv_write_sweep_count_raw_row(FILE *fp,
+                                   const char *sweep_name,
+                                   const char *param_name,
+                                   double param_value,
+                                   size_t n,
+                                   const char *algo_name,
+                                   int seed_idx,
+                                   const OpCounts *counts) {
+    if (!fp || !counts) {
+        return;
+    }
+    fprintf(fp,
+            "%s,%s,%.6g,%zu,%s,%d,"
+            "%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 "\n",
+            sweep_name, param_name, param_value, n, algo_name, seed_idx,
+            counts->comparisons, counts->moves, counts->merge_cost,
+            counts->merges, counts->runs);
     fflush(fp);
 }
 

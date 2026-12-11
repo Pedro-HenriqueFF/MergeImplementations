@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <inttypes.h>
 
 #define ARRAY_LEN(arr)         (sizeof(arr) / sizeof((arr)[0]))
 #define DEFAULT_NUM_SEEDS      5
@@ -245,6 +246,7 @@ static bool parse_args(int argc, char *argv[],
     return true;
 }
 
+#ifndef COUNT_OPS
 static void print_separator(size_t algo_count) {
     printf("----------------+-----------+--------+-------------------");
     for (size_t a = 1; a < algo_count; a++) {
@@ -406,6 +408,145 @@ static int run_standard_suite(const Algorithm *algos, size_t algo_count,
     csv_close(raw_csv_fp);
     return EXIT_SUCCESS;
 }
+
+#else
+static void print_count_separator(void) {
+    printf("----------------+-----------+-----------------------+-----------------------+-----------------------+-----------------------+-----------+-----------\n");
+}
+
+static int run_standard_suite(const Algorithm *algos, size_t algo_count,
+                              size_t base_idx, const BenchConfig *cfg) {
+    (void)base_idx;
+
+    FILE *csv_fp = NULL;
+    if (cfg->csv_path) {
+        csv_fp = csv_open_counts(cfg->csv_path);
+        if (!csv_fp) {
+            return EXIT_FAILURE;
+        }
+    }
+
+    FILE *raw_csv_fp = NULL;
+    if (cfg->raw_csv_path) {
+        raw_csv_fp = csv_open_counts_raw(cfg->raw_csv_path);
+        if (!raw_csv_fp) {
+            csv_close(csv_fp);
+            return EXIT_FAILURE;
+        }
+    }
+
+    const DatasetSpec datasets[] = {
+        {"Random",        DIST_RANDOM},
+        {"Sorted",        DIST_SORTED},
+        {"Nearly Sorted", DIST_NEARLY_SORTED},
+        {"Reversed",      DIST_REVERSED},
+        {"Few Unique",    DIST_FEW_UNIQUE},
+        {"All Equal",     DIST_ALL_EQUAL},
+        {"Sorted + Tail", DIST_SORTED_TAIL},
+        {"Sawtooth",      DIST_SAWTOOTH},
+        {"Organ Pipe",    DIST_ORGAN_PIPE},
+        {"Rotated",       DIST_ROTATED},
+        {"k-Sorted",      DIST_K_SORTED},
+        {"Interleaved",   DIST_INTERLEAVED}
+    };
+    const size_t dataset_count = ARRAY_LEN(datasets);
+
+    const size_t sizes[] = {10000, 100000, 500000, 1000000, 2000000};
+    const size_t size_count = ARRAY_LEN(sizes);
+
+    OpCounts *samples = malloc(algo_count * (size_t)cfg->num_seeds * sizeof(OpCounts));
+    OpCounts *medians = malloc(algo_count * sizeof(OpCounts));
+    if (!samples || !medians) {
+        fprintf(stderr, "Memory allocation failed for operation count samples\n");
+        free(samples);
+        free(medians);
+        csv_close(csv_fp);
+        csv_close(raw_csv_fp);
+        return EXIT_FAILURE;
+    }
+
+    printf("Counting operations for %zu variant(s) | Seeds: %d | Alloc: %s | Metric: median across seeds\n",
+           algo_count, cfg->num_seeds, alloc_mode_name(cfg->alloc_mode));
+    if (cfg->csv_path) {
+        printf("Exporting operation counts to: %s\n", cfg->csv_path);
+    }
+    if (cfg->raw_csv_path) {
+        printf("Exporting raw operation counts to: %s\n", cfg->raw_csv_path);
+    }
+    printf("\n");
+
+    printf("%-15s | %9s | %-21s | %21s | %21s | %21s | %9s | %9s\n",
+           "Dataset", "Size", "Algorithm",
+           "Comparisons ( /n )", "Moves ( /n )", "Merge Cost ( /n )",
+           "Merges", "Runs");
+    print_count_separator();
+
+    for (size_t s = 0; s < size_count; s++) {
+        size_t n = sizes[s];
+        double dn = (double)n;
+
+        int *base_arr = alloc_aligned64(n * sizeof(int));
+        int *work_arr = alloc_aligned64(n * sizeof(int));
+        if (!base_arr || !work_arr) {
+            fprintf(stderr, "Memory allocation failed for n=%zu\n", n);
+            free(base_arr);
+            free(work_arr);
+            free(samples);
+            free(medians);
+            csv_close(csv_fp);
+            csv_close(raw_csv_fp);
+            return EXIT_FAILURE;
+        }
+
+        for (size_t d = 0; d < dataset_count; d++) {
+            Distribution dist = datasets[d].type;
+            benchmark_count_case(algos, algo_count,
+                                 dataset_batch_adapter, &dist,
+                                 is_stochastic_dist(dist), (uint64_t)dist,
+                                 datasets[d].name, n,
+                                 base_arr, work_arr,
+                                 cfg->alloc_mode,
+                                 cfg->num_seeds, samples, medians);
+
+            for (size_t a = 0; a < algo_count; a++) {
+                const OpCounts *m = &medians[a];
+                printf("%-15s | %9zu | %-21s | %12" PRIu64 " (%6.2f) | %12" PRIu64 " (%6.2f) | %12" PRIu64 " (%6.2f) | %9" PRIu64 " | %9" PRIu64 "\n",
+                       (a == 0) ? datasets[d].name : "",
+                       n, algos[a].name,
+                       m->comparisons, (double)m->comparisons / dn,
+                       m->moves, (double)m->moves / dn,
+                       m->merge_cost, (double)m->merge_cost / dn,
+                       m->merges, m->runs);
+
+                if (csv_fp) {
+                    csv_write_count_row(csv_fp, datasets[d].name, n,
+                                        (size_t)cfg->num_seeds, algos[a].name, m);
+                }
+                if (raw_csv_fp) {
+                    const OpCounts *algo_samples = samples + a * (size_t)cfg->num_seeds;
+                    for (int seed_idx = 0; seed_idx < cfg->num_seeds; seed_idx++) {
+                        csv_write_count_raw_row(raw_csv_fp, datasets[d].name, n,
+                                                algos[a].name, seed_idx,
+                                                &algo_samples[seed_idx]);
+                    }
+                }
+            }
+            print_count_separator();
+            fflush(stdout);
+        }
+
+        free(base_arr);
+        free(work_arr);
+    }
+
+    free(samples);
+    free(medians);
+    csv_close(csv_fp);
+    csv_close(raw_csv_fp);
+    return EXIT_SUCCESS;
+}
+
+#endif
 
 int main(int argc, char *argv[]) {
     const Algorithm all_algos[] = {

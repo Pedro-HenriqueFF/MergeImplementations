@@ -51,6 +51,16 @@ void *alloc_aligned64(size_t bytes) {
     return aligned_alloc(align, aligned_bytes);
 }
 
+size_t calc_batch_count(size_t n, size_t working_set_bytes) {
+    size_t arr_bytes = n * sizeof(int);
+    if (arr_bytes == 0 || working_set_bytes <= arr_bytes) {
+        return 1;
+    }
+    return (working_set_bytes + arr_bytes - 1) / arr_bytes;
+}
+
+#ifndef COUNT_OPS
+
 typedef struct {
 #if defined(CLOCK_MONOTONIC)
     struct timespec ts;
@@ -78,14 +88,6 @@ static double bench_clock_diff_ms(BenchClock start, BenchClock end) {
 #else
     return ((double)(end.clk - start.clk) / (double)CLOCKS_PER_SEC) * 1000.0;
 #endif
-}
-
-size_t calc_batch_count(size_t n, size_t working_set_bytes) {
-    size_t arr_bytes = n * sizeof(int);
-    if (arr_bytes == 0 || working_set_bytes <= arr_bytes) {
-        return 1;
-    }
-    return (working_set_bytes + arr_bytes - 1) / arr_bytes;
 }
 
 void benchmark_run_case(const Algorithm *algos, size_t algo_count,
@@ -199,3 +201,89 @@ void benchmark_run_case(const Algorithm *algos, size_t algo_count,
 
     free(scratch);
 }
+
+#else
+void benchmark_count_case(const Algorithm *algos, size_t algo_count,
+                          BatchFillFn fill_fn, const void *fill_ctx,
+                          bool stochastic, uint64_t case_id,
+                          const char *case_label,
+                          size_t n,
+                          int *base_arr, int *work_arr,
+                          AllocMode alloc_mode,
+                          int num_seeds, OpCounts *samples,
+                          OpCounts *medians_out) {
+    const size_t arr_bytes = n * sizeof(int);
+    MultisetHash expected_hash = {0, 0};
+
+    int *scratch = NULL;
+    if (alloc_mode == ALLOC_MODE_PREALLOC) {
+        size_t scratch_elems = (n / 2 > 0) ? (n / 2) : 1;
+        scratch = alloc_aligned64(scratch_elems * sizeof(int));
+        if (!scratch) {
+            fprintf(stderr, "ERROR: Failed to allocate scratch buffer (%zu bytes)\n",
+                    scratch_elems * sizeof(int));
+            exit(EXIT_FAILURE);
+        }
+    }
+
+    int effective_seeds = stochastic ? num_seeds : 1;
+
+    for (int seed_idx = 0; seed_idx < effective_seeds; seed_idx++) {
+        uint64_t seed = stochastic
+                            ? (BASE_SEED ^ (uint64_t)seed_idx ^ (case_id << 16) ^ ((uint64_t)n << 32))
+                            : (BASE_SEED ^ (case_id << 16));
+        RngState rng;
+        rng_seed(&rng, seed);
+        fill_fn(base_arr, n, 1, &rng, fill_ctx);
+        expected_hash = multiset_hash(base_arr, n);
+
+        for (size_t a = 0; a < algo_count; a++) {
+            memcpy(work_arr, base_arr, arr_bytes);
+
+            op_counts_reset();
+            if (alloc_mode == ALLOC_MODE_PREALLOC) {
+                algos[a].fn_buf(work_arr, n, scratch);
+            } else {
+                algos[a].fn(work_arr, n);
+            }
+            OpCounts c = op_counts_get();
+
+            if (!is_sorted(work_arr, n)) {
+                fprintf(stderr,
+                        "ERROR: '%s' failed to sort '%s' (n=%zu, seed=%d)\n",
+                        algos[a].name, case_label, n, seed_idx);
+                free(scratch);
+                exit(EXIT_FAILURE);
+            }
+
+            MultisetHash actual_hash = multiset_hash(work_arr, n);
+            if (actual_hash.sum != expected_hash.sum || actual_hash.xr != expected_hash.xr) {
+                fprintf(stderr,
+                        "ERROR: '%s' corrupted elements on '%s' (n=%zu, seed=%d)\n",
+                        algos[a].name, case_label, n, seed_idx);
+                free(scratch);
+                exit(EXIT_FAILURE);
+            }
+
+            samples[a * (size_t)num_seeds + (size_t)seed_idx] = c;
+        }
+    }
+
+    if (!stochastic) {
+        for (size_t a = 0; a < algo_count; a++) {
+            OpCounts first = samples[a * (size_t)num_seeds];
+            for (int seed_idx = 1; seed_idx < num_seeds; seed_idx++) {
+                samples[a * (size_t)num_seeds + (size_t)seed_idx] = first;
+            }
+        }
+    }
+
+    for (size_t a = 0; a < algo_count; a++) {
+        medians_out[a] = stats_median_counts(samples + a * (size_t)num_seeds,
+                                             (size_t)num_seeds);
+    }
+
+    free(scratch);
+}
+
+#endif

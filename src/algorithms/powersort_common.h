@@ -1,6 +1,7 @@
 #ifndef POWERSORT_COMMON_H
 #define POWERSORT_COMMON_H
 
+#include "op_counts.h"
 #include <assert.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -16,6 +17,7 @@ static inline void reverse_range(int *arr, size_t left, size_t right) {
         int tmp = arr[left];
         arr[left] = arr[right];
         arr[right] = tmp;
+        OP_ADD_MOVES(3);
         left++;
         right--;
     }
@@ -25,16 +27,17 @@ static inline void reverse_range(int *arr, size_t left, size_t right) {
  * inclusive end index. Strictly decreasing runs are reversed in-place to
  * preserve stability. */
 static inline size_t next_run(int *arr, size_t start, size_t n, int *was_reversed) {
+    OP_INC_RUNS();
     size_t end = start;
     if (was_reversed) *was_reversed = 0;
     if (end + 1 >= n) return end;
 
-    if (arr[end] <= arr[end + 1]) {
+    if (OP_CMP_LE(arr[end], arr[end + 1])) {
         end++;
-        while (end + 1 < n && arr[end] <= arr[end + 1]) end++;
+        while (end + 1 < n && OP_CMP_LE(arr[end], arr[end + 1])) end++;
     } else {
         end++;
-        while (end + 1 < n && arr[end] > arr[end + 1]) end++;
+        while (end + 1 < n && OP_CMP_GT(arr[end], arr[end + 1])) end++;
         reverse_range(arr, start, end);
         if (was_reversed) *was_reversed = 1;
     }
@@ -47,12 +50,15 @@ static inline size_t next_run(int *arr, size_t start, size_t n, int *was_reverse
 static inline void insertion_sort_range(int *arr, size_t start, size_t sorted_end, size_t end) {
     for (size_t i = sorted_end + 1; i <= end; i++) {
         int key = arr[i];
+        OP_ADD_MOVES(1);
         size_t j = i;
-        while (j > start && arr[j - 1] > key) {
+        while (j > start && OP_CMP_GT(arr[j - 1], key)) {
             arr[j] = arr[j - 1];
+            OP_ADD_MOVES(1);
             j--;
         }
         arr[j] = key;
+        OP_ADD_MOVES(1);
     }
 }
 
